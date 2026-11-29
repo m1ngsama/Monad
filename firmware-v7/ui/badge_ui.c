@@ -24,7 +24,7 @@ static badge_state_t *s;
 static void (*save_settings)(void),(*control)(int,int);
 static lv_obj_t *root,*home[2],*photo,*menu_photo,*drawers[2],*details[5];
 static lv_obj_t *gallery,*drawer_content[2];
-static lv_obj_t *tiles[3],*tile_images[3],*wall_title,*apply_button,*delete_button,*toast,*status;
+static lv_obj_t *tiles[3],*tile_images[3],*wall_title,*apply_button,*delete_button,*toast,*toast_band,*toast_text,*status;
 static lv_obj_t *wifi_text,*ble_text,*battery_rim,*brightness_rim,*charge_text,*sliders[2],*brightness_text[2],*reduced;
 static lv_obj_t *dimmer,*sleep_cover,*iris,*transition_input_layer;
 static int transition_input_owner;
@@ -411,7 +411,24 @@ static void tick(lv_timer_t *t){
     if(status_until&&(int32_t)(now-status_until)>=0&&!drag.down){status_until=0;shown(status,false);}
     connection_cache_poll();
 }
-void badge_ui_notice(const char *m){if(!toast)return;lv_label_set_text(lv_obj_get_child(toast,0),m);shown(toast,true);lv_obj_move_foreground(toast);toast_until=lv_tick_get()+2200;wallpaper_playback();}
+/* Toast: a dark band hugging the bottom rim. Text stays upright; rotated small CJK glyphs blur. */
+enum { TOAST_TOP=230, TOAST_R=158, TOAST_BAND=34, TOAST_TEXT_Y=318 };
+static void toast_create(void){
+    toast=box(root,0,TOAST_TOP,360,360-TOAST_TOP,0,0);lv_obj_set_style_bg_opa(toast,0,0);
+    int r=TOAST_R+TOAST_BAND/2; /* lv_arc strokes inward from its bounds. */
+    toast_band=lv_arc_create(toast);lv_obj_set_pos(toast_band,180-r,180-r-TOAST_TOP);lv_obj_set_size(toast_band,2*r,2*r);
+    lv_obj_remove_flag(toast_band,LV_OBJ_FLAG_CLICKABLE);lv_obj_set_style_opa(toast_band,0,LV_PART_KNOB);lv_arc_set_rotation(toast_band,0);
+    lv_obj_set_style_arc_width(toast_band,TOAST_BAND,LV_PART_MAIN);lv_obj_set_style_arc_rounded(toast_band,true,LV_PART_MAIN);
+    lv_obj_set_style_arc_color(toast_band,lv_color_hex(UI_TEXT),LV_PART_MAIN);lv_obj_set_style_arc_opa(toast_band,0,LV_PART_INDICATOR);
+    toast_text=center(toast,"",70,TOAST_TEXT_Y-TOAST_TOP,220,&font18,0xFFFFFF);
+    shown(toast,false);
+}
+void badge_ui_notice(const char *m){if(!toast)return;
+    lv_label_set_text(toast_text,m);
+    lv_point_t size;lv_text_get_size(&size,m,&font18,0,0,LV_COORD_MAX,LV_TEXT_FLAG_NONE);
+    int span=(int)(size.x*57.29578f/TOAST_R)+16;if(span>120)span=120;
+    lv_arc_set_bg_angles(toast_band,90-span/2,90+span/2);
+    shown(toast,true);lv_obj_move_foreground(toast);toast_until=lv_tick_get()+2200;wallpaper_playback();}
 static void commit_gallery(int to){
     applied_until=0;int direction=to>selection?1:to<selection?-1:0;
     if(!direction)return;
@@ -631,7 +648,7 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
 #ifdef ESP_PLATFORM
     shown(dimmer,false); /* Real LED PWM controls brightness; no extra full-screen alpha pass. */
 #endif
-    toast=box(root,75,265,210,55,UI_TEXT,19);center(toast,"",12,14,186,&font14,0xFFFFFF);shown(toast,false);
+    toast_create();
     perf_label=center(lv_layer_top(),"UI -- | LCD --",88,312,184,&font14,0xFFFFFF);
     lv_obj_set_style_bg_color(perf_label,lv_color_hex(UI_TEXT),0);lv_obj_set_style_bg_opa(perf_label,255,0);
     lv_obj_set_style_radius(perf_label,5,0);badge_ui_perf_enable(false);
