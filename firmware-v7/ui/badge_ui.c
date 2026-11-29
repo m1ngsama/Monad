@@ -1,5 +1,6 @@
 #include "badge_ui.h"
 #include "battery_policy.h"
+#include "rim_math.h"
 #include "apps.h"
 #include "ui_transition_cache.h"
 #include "ui_transition_compositor.h"
@@ -24,7 +25,7 @@ static void (*save_settings)(void),(*control)(int,int);
 static lv_obj_t *root,*home[2],*photo,*menu_photo,*drawers[2],*details[5];
 static lv_obj_t *gallery,*drawer_content[2];
 static lv_obj_t *tiles[3],*tile_images[3],*wall_title,*apply_button,*delete_button,*toast,*status;
-static lv_obj_t *wifi_text,*ble_text,*battery_body,*battery_fill,*battery_tip,*battery_unknown,*charge_text,*sliders[2],*brightness_text[2],*reduced;
+static lv_obj_t *wifi_text,*ble_text,*battery_rim,*brightness_rim,*charge_text,*sliders[2],*brightness_text[2],*reduced;
 static lv_obj_t *dimmer,*sleep_cover,*transition_input_layer;
 static int transition_input_owner;
 static void transition_input(bool active,int owner);
@@ -64,7 +65,7 @@ extern bool app_service_map_busy(void);
 #endif
 static bool sleeping,connected,wall_pending,applying;
 static badge_battery_t battery={.level=-1};
-static int battery_drawn=-2,charge_shown=-1,charge_drawn=-1;
+static int battery_drawn=-2,charge_shown=-1,charge_drawn=-1,rim_drawn=-1;
 static uint32_t toast_until,status_until,applied_until;
 static lv_obj_t *slider_tail[2];
 static float tail_value[2],tail_from[2],tail_target[2];
@@ -495,9 +496,42 @@ static void brightness_changed(lv_event_t *e){
     if(brightness_preview!=v){ui_transition_cache_invalidate_reason(sliders[0],"BRIGHTNESS");ui_transition_cache_invalidate_reason(sliders[1],"BRIGHTNESS");}
     if(lv_obj_has_state(o,LV_STATE_PRESSED))brightness_preview=v;
     for(int i=0;i<2;i++)lv_label_set_text_fmt(brightness_text[i],"%d%%",v);
+    if(brightness_rim&&lv_arc_get_value(brightness_rim)!=v){ui_transition_cache_invalidate_reason(brightness_rim,"BRIGHTNESS");lv_arc_set_value(brightness_rim,v);}
+}
+static void brightness_cancelled(lv_event_t *e){(void)e;brightness_preview=-1;badge_ui_refresh();}
+static void dial_changed(lv_event_t *e){
+    int v=lv_arc_get_value(lv_event_get_target_obj(e));
+    if(brightness_preview!=v){ui_transition_cache_invalidate_reason(brightness_rim,"BRIGHTNESS");ui_transition_cache_invalidate_reason(sliders[1],"BRIGHTNESS");}
+    brightness_preview=v;
+    for(int i=0;i<2;i++){lv_label_set_text_fmt(brightness_text[i],"%d%%",v);lv_slider_set_value(sliders[i],v,LV_ANIM_OFF);}
+}
+static void dial_released(lv_event_t *e){brightness_preview=-1;badge_ui_request(BADGE_BRIGHTNESS,lv_arc_get_value(lv_event_get_target_obj(e)));}
+static lv_obj_t *rim(lv_obj_t *p,int start,int end,bool dial){
+    lv_obj_t *o=lv_arc_create(p);int d=2*RIM_RADIUS;
+    lv_obj_set_pos(o,180-RIM_RADIUS,180-RIM_RADIUS);lv_obj_set_size(o,d,d);lv_arc_set_rotation(o,0);lv_arc_set_bg_angles(o,start,end);
+    lv_obj_set_style_bg_opa(o,0,0);
+    for(int part=0;part<2;part++){
+        lv_style_selector_t sel=part?LV_PART_INDICATOR:LV_PART_MAIN;
+        lv_obj_set_style_arc_width(o,RIM_WIDTH,sel);lv_obj_set_style_arc_rounded(o,true,sel);
+        lv_obj_set_style_arc_color(o,lv_color_hex(part?UI_ACCENT:UI_LINE),sel);
+    }
+    if(dial){
+        /* The dial is the arc itself: a finger on the right rim sets brightness directly. */
+        lv_arc_set_mode(o,LV_ARC_MODE_REVERSE);lv_arc_set_range(o,10,100);lv_obj_set_ext_click_area(o,10);
+        /* Without this the whole 344 px square takes touches and the drawer can no longer be closed. */
+        lv_obj_add_flag(o,LV_OBJ_FLAG_ADV_HITTEST);
+        lv_obj_set_style_bg_color(o,lv_color_white(),LV_PART_KNOB);lv_obj_set_style_bg_opa(o,255,LV_PART_KNOB);
+        lv_obj_set_style_radius(o,LV_RADIUS_CIRCLE,LV_PART_KNOB);lv_obj_set_style_pad_all(o,2,LV_PART_KNOB); /* Knob edge stays at r~178, inside the glass. */
+        lv_obj_set_style_border_color(o,lv_color_hex(UI_ACCENT),LV_PART_KNOB);lv_obj_set_style_border_width(o,2,LV_PART_KNOB);
+        lv_obj_remove_flag(o,LV_OBJ_FLAG_GESTURE_BUBBLE|LV_OBJ_FLAG_EVENT_BUBBLE);
+        lv_obj_add_event_cb(o,dial_changed,LV_EVENT_VALUE_CHANGED,NULL);lv_obj_add_event_cb(o,dial_released,LV_EVENT_RELEASED,NULL);lv_obj_add_event_cb(o,brightness_cancelled,LV_EVENT_PRESS_LOST,NULL);
+    }else{
+        lv_arc_set_range(o,0,1000);lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_opa(o,0,LV_PART_KNOB);
+    }
+    return o;
 }
 static void brightness_released(lv_event_t *e){brightness_preview=-1;badge_ui_request(BADGE_BRIGHTNESS,lv_slider_get_value(lv_event_get_target_obj(e)));}
-static void brightness_cancelled(lv_event_t *e){(void)e;brightness_preview=-1;badge_ui_refresh();}
 static void reduced_changed(lv_event_t *e){badge_ui_request(BADGE_REDUCED,lv_obj_has_state(lv_event_get_target_obj(e),LV_STATE_CHECKED));}
 static void perf_changed(lv_event_t *e){badge_ui_perf_enable(lv_obj_has_state(lv_event_get_target_obj(e),LV_STATE_CHECKED));}
 static void wifi_toggle(lv_event_t *e){(void)e;extern void badge_wifi_request_enable(bool);badge_wifi_request_enable(!s->wifi_enabled);}
@@ -532,12 +566,9 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
     /* Keep real widgets: the shared transition cache owns the only raster copy. */
     status=box(root,80,246,200,80,UI_SURFACE,24);button(status,"控制",10,18,85,44,go,8);button(status,"功能",105,18,85,44,go,1);shown(status,false);
     for(int i=0;i<2;i++){drawers[i]=box(root,0,i?360:-360,360,360,UI_BG,0);draggable(drawers[i],i?1:-1);shown(drawers[i],false);}
-    lv_obj_t *p=drawers[0];center(p,"控制中心",104,32,152,&font24,UI_TEXT);battery_body=box(p,157,70,42,22,UI_BG,5);
-    lv_obj_set_style_border_width(battery_body,2,0);lv_obj_set_style_border_color(battery_body,lv_color_hex(UI_MUTED),0);
-    battery_tip=box(p,201,77,3,8,UI_MUTED,1);
-    battery_fill=box(battery_body,3,3,1,12,UI_ACCENT,2);shown(battery_fill,false);
-    battery_unknown=center(battery_body,"?",0,0,38,&font14,UI_MUTED);
-    charge_text=text(p,"",48,73,100,&font14,UI_MUTED);lv_obj_set_style_text_align(charge_text,LV_TEXT_ALIGN_RIGHT,0);
+    lv_obj_t *p=drawers[0];center(p,"控制中心",104,32,152,&font24,UI_TEXT);
+    battery_rim=rim(p,180-RIM_SPAN/2,180+RIM_SPAN/2,false);brightness_rim=rim(p,360-RIM_SPAN/2,RIM_SPAN/2,true);
+    charge_text=center(p,"",104,70,152,&font14,UI_MUTED);
     lv_obj_t *w=button(p,"Wi-Fi",48,102,127,76,wifi_toggle,0);wifi_text=lv_obj_get_child(w,0);primary(w);lv_obj_add_event_cb(w,wifi_long,LV_EVENT_LONG_PRESSED,NULL);
     lv_obj_t *b=button(p,"蓝牙",185,102,127,76,ble_toggle,0);ble_text=lv_obj_get_child(b,0);primary(b);lv_obj_add_event_cb(b,ble_long,LV_EVENT_LONG_PRESSED,NULL);
     sliders[0]=slider(p,0,236);button(p,"手机管理",64,267,112,44,manage,0);button(p,"息屏",184,267,112,44,sleep_clicked,0);box(p,154,331,52,4,0xAAB6C3,2);
@@ -693,13 +724,13 @@ void badge_ui_refresh(void){
         lv_label_set_text(charge_text,charge_shown>=0&&charge_shown<6?charge_words[charge_shown]:"");
         lv_obj_set_style_text_color(charge_text,lv_color_hex(charge_shown==4?0xD64545:charge_shown==2?0x2E8B57:UI_MUTED),0);
         ui_transition_cache_invalidate_reason(drawer_content[0],"BATTERY_LEVEL");
-        uint32_t color=battery.level<0?UI_MUTED:charge_shown==2?0x2E8B57:battery.level==0?0xD64545:UI_TEXT;
-        lv_obj_set_style_border_color(battery_body,lv_color_hex(color),0);
-        lv_obj_set_style_bg_color(battery_tip,lv_color_hex(color),0);
-        lv_obj_set_style_bg_color(battery_fill,lv_color_hex(color),0);
-        lv_obj_set_width(battery_fill,battery.level<=0?4:battery.level*8);
-        shown(battery_fill,battery.level>=0);shown(battery_unknown,battery.level<0);
+        uint32_t color=charge_shown==2?0x2E8B57:battery.level==0?0xD64545:UI_TEXT;
+        lv_obj_set_style_arc_color(battery_rim,lv_color_hex(color),LV_PART_INDICATOR);
+        lv_obj_set_style_arc_opa(battery_rim,battery.level<0?0:255,LV_PART_INDICATOR);
     }
+    /* 2% steps: the rim moves visibly while each snapshot rebuild stays rare. */
+    int fill=battery.level<0?-1:rim_battery_permille(battery.filtered_mv)/20;
+    if(fill!=rim_drawn){rim_drawn=fill;ui_transition_cache_invalidate_reason(battery_rim,"BATTERY_LEVEL");lv_arc_set_value(battery_rim,fill<0?0:fill*20);}
     lv_label_set_text(wifi_text,s->wifi_enabled?"Wi-Fi  开":"Wi-Fi  关");
     extern bool badge_ble_enabled(void);bool ble_on=badge_ble_enabled();
     lv_label_set_text(ble_text,ble_on?"蓝牙  开":"蓝牙  关");
@@ -709,6 +740,8 @@ void badge_ui_refresh(void){
     lv_obj_set_style_text_color(ble_text,lv_color_hex(ble_on?0xFFFFFF:UI_TEXT),0);
     if(s->live&&!connected){lv_label_set_text(wifi_text,"Wi-Fi  --");lv_label_set_text(ble_text,"蓝牙  --");}
     bool adjusting=lv_obj_has_state(sliders[0],LV_STATE_PRESSED)||lv_obj_has_state(sliders[1],LV_STATE_PRESSED);
+    adjusting=adjusting||lv_obj_has_state(brightness_rim,LV_STATE_PRESSED);
+    if(!adjusting&&lv_arc_get_value(brightness_rim)!=s->brightness){ui_transition_cache_invalidate_reason(brightness_rim,"BRIGHTNESS");lv_arc_set_value(brightness_rim,s->brightness);}
     if(!adjusting)for(int i=0;i<2;i++){lv_label_set_text_fmt(brightness_text[i],"%d%%",s->brightness);if(!lv_obj_has_state(sliders[i],LV_STATE_PRESSED))lv_slider_set_value(sliders[i],s->brightness,LV_ANIM_OFF);}
     badge_liquid_set(reduced,s->reduced_motion,s->reduced_motion);
     if(!adjusting)lv_obj_set_style_bg_opa(dimmer,155-s->brightness*155/100,0);
@@ -722,7 +755,8 @@ void badge_ui_charge_state(int state){
 }
 void badge_ui_battery_sample(int mv){
     badge_battery_sample(&battery,mv,lv_tick_get());
-    if(battery_drawn!=battery.level)badge_ui_refresh();
+    int fill=battery.level<0?-1:rim_battery_permille(battery.filtered_mv)/20;
+    if(battery_drawn!=battery.level||fill!=rim_drawn)badge_ui_refresh();
 }
 void badge_ui_control_bind(void (*cb)(int,int)){control=cb;}
 void badge_ui_request(int op,int value){
