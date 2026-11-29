@@ -26,7 +26,7 @@ static lv_obj_t *root,*home[2],*photo,*menu_photo,*drawers[2],*details[5];
 static lv_obj_t *gallery,*drawer_content[2];
 static lv_obj_t *tiles[3],*tile_images[3],*wall_title,*apply_button,*delete_button,*toast,*status;
 static lv_obj_t *wifi_text,*ble_text,*battery_rim,*brightness_rim,*charge_text,*sliders[2],*brightness_text[2],*reduced;
-static lv_obj_t *dimmer,*sleep_cover,*transition_input_layer;
+static lv_obj_t *dimmer,*sleep_cover,*iris,*transition_input_layer;
 static int transition_input_owner;
 static void transition_input(bool active,int owner);
 static lv_obj_t *perf_switch,*perf_label,*storage_total,*storage_free,*health_text[2];
@@ -603,7 +603,8 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
     storage_free=center(p,"壁纸可用 --",58,232,244,&font14,UI_MUTED);
     health_text[0]=center(p,"",58,252,244,&font14,UI_MUTED);health_text[1]=center(p,"",58,272,244,&font14,0xD64545);
     badge_wifi_create(root,s);badge_ble_create(root,s);badge_wallpaper_create(root);badge_apps_create(root);
-    dimmer=box(root,0,0,360,360,0,180);sleep_cover=box(root,0,0,360,360,0,180);lv_obj_add_flag(sleep_cover,LV_OBJ_FLAG_CLICKABLE);lv_obj_add_event_cb(sleep_cover,wake,LV_EVENT_SHORT_CLICKED,NULL);shown(sleep_cover,false);
+    dimmer=box(root,0,0,360,360,0,180);sleep_cover=box(root,0,0,360,360,0,180);lv_obj_add_flag(sleep_cover,LV_OBJ_FLAG_CLICKABLE);
+    iris=box(root,0,0,360,360,0,180);lv_obj_set_style_bg_opa(iris,0,0);lv_obj_set_style_border_color(iris,lv_color_black(),0);lv_obj_add_flag(iris,LV_OBJ_FLAG_CLICKABLE);shown(iris,false);lv_obj_add_event_cb(sleep_cover,wake,LV_EVENT_SHORT_CLICKED,NULL);shown(sleep_cover,false);
 #ifdef ESP_PLATFORM
     shown(dimmer,false); /* Real LED PWM controls brightness; no extra full-screen alpha pass. */
 #endif
@@ -770,7 +771,25 @@ void badge_ui_connected(bool on){connected=on;if(!on){applying=false;badge_ui_re
 void badge_ui_wall_pending(bool pending){ui_transition_cache_invalidate(home[0]);wall_pending=pending;shown(photo,wallpaper(s->wallpaper_index)&&!pending);if(!pending)applying=false;gallery_layout();preview_label();}
 void badge_ui_settings(int v,bool r){brightness_preview=-1;s->brightness=v;s->reduced_motion=r;badge_ui_refresh();if(save_settings)save_settings();}
 void badge_ui_motion(void){if(sleeping)badge_ui_sleep(false);}
-void badge_ui_sleep(bool asleep){if(asleep){ui_transition_cache_direct_end();direct_external=false;transition_input(false,99);}if(asleep)brightness_preview=-1;if(asleep&&current==8)badge_ui_page(display_index?7:0,false);sleeping=asleep;wallpaper_playback();badge_ui_perf_enable(perf_enabled);shown(sleep_cover,asleep);if(asleep){lv_obj_move_foreground(sleep_cover);shown(toast,false);shown(status,false);}last_tick=lv_tick_get();}
+/* Iris: a black ring whose border closes to the centre before sleep and opens on wake.
+   The backlight follows `sleeping`, so it stays on while the iris closes and the motion is seen. */
+static bool iris_closing;
+static void iris_set(void *o,int32_t width){lv_obj_set_style_border_width(o,width,0);}
+static void iris_done(lv_anim_t *a){(void)a;shown(iris,false);if(iris_closing){iris_closing=false;badge_ui_sleep_now(true);}}
+static void iris_run(bool close){
+    lv_anim_delete(iris,iris_set);iris_closing=close;shown(iris,true);lv_obj_move_foreground(iris);
+    lv_anim_t a;lv_anim_init(&a);lv_anim_set_var(&a,iris);lv_anim_set_exec_cb(&a,iris_set);
+    lv_anim_set_values(&a,close?0:180,close?180:0);lv_anim_set_duration(&a,close?220:280);
+    lv_anim_set_path_cb(&a,close?lv_anim_path_ease_in:lv_anim_path_ease_out);
+    lv_anim_set_completed_cb(&a,iris_done);lv_anim_start(&a);
+}
+void badge_ui_sleep(bool asleep){
+    if(asleep&&!sleeping&&!s->reduced_motion){if(!iris_closing)iris_run(true);return;}
+    bool waking=!asleep&&sleeping;
+    badge_ui_sleep_now(asleep);
+    if(waking&&!s->reduced_motion)iris_run(false);
+}
+void badge_ui_sleep_now(bool asleep){lv_anim_delete(iris,iris_set);iris_closing=false;shown(iris,false);if(asleep){ui_transition_cache_direct_end();direct_external=false;transition_input(false,99);}if(asleep)brightness_preview=-1;if(asleep&&current==8)badge_ui_page(display_index?7:0,false);sleeping=asleep;wallpaper_playback();badge_ui_perf_enable(perf_enabled);shown(sleep_cover,asleep);if(asleep){lv_obj_move_foreground(sleep_cover);shown(toast,false);shown(status,false);}last_tick=lv_tick_get();}
 bool badge_ui_is_asleep(void){return sleeping;}
 bool badge_ui_gallery_clean(void){return current==0&&lv_obj_has_flag(status,LV_OBJ_FLAG_HIDDEN);}
 void badge_ui_library(const int *ids,const lv_image_dsc_t *const *thumbs,const char *const *names,int n){

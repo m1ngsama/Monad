@@ -85,7 +85,7 @@ static void probe_stop(void){
     if(!probing)return;
     flush_wait(lcd_display);
     probing=false;free(extra);extra=NULL;lv_obj_invalidate(lv_screen_active());state.reduced_motion=probe_reduced;
-    badge_ui_probe_restore(probe_page);badge_ui_sleep(probe_sleep);badge_ui_refresh();
+    badge_ui_probe_restore(probe_page);badge_ui_sleep_now(probe_sleep);badge_ui_refresh();
 }
 static void probe_event(lv_event_t *e){
     /* Detailed legacy probe fences the frame; normal UI/runtime sampling does not. */
