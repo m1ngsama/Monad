@@ -24,7 +24,7 @@ static badge_state_t *s;
 static void (*save_settings)(void),(*control)(int,int);
 static lv_obj_t *root,*home[2],*photo,*menu_photo,*drawers[2],*details[5];
 static lv_obj_t *gallery,*drawer_content[2];
-static lv_obj_t *tiles[3],*tile_images[3],*wall_title,*apply_button,*delete_button,*toast,*toast_band,*toast_text,*status;
+static lv_obj_t *neighbour_images[2],*gallery_dial,*tiles[3],*tile_images[3],*wall_title,*apply_button,*delete_button,*toast,*toast_band,*toast_text,*status;
 static lv_obj_t *wifi_text,*ble_text,*battery_rim,*brightness_rim,*charge_text,*sliders[2],*brightness_text[2],*reduced;
 static lv_obj_t *dimmer,*sleep_cover,*iris,*transition_input_layer;
 static int transition_input_owner;
@@ -275,6 +275,24 @@ static void preview_label(void){
         if(id<2||applying||wall_pending)lv_obj_add_state(delete_button,LV_STATE_DISABLED);else lv_obj_remove_state(delete_button,LV_STATE_DISABLED);
     }
 }
+/* Round viewfinder: the selection is a 168 px disc, neighbours peek dimmed at the sides,
+   and a short arc on the bottom rim shows the position in the library. */
+enum { GALLERY_DISC=168, GALLERY_SCALE=256*GALLERY_DISC/180, GALLERY_Y=160, DIAL_SPAN=48, DIAL_MIN_SEG=8 };
+static void gallery_decor(void){
+    if(!gallery_dial)return;
+    for(int i=0;i<2;i++){
+        const lv_image_dsc_t *src=library_count>1?library_thumbs[(selection+(i?1:-1)+count())%count()]:NULL;
+        if(src&&!src->data)src=NULL;
+        lv_image_set_src(neighbour_images[i],src);shown(lv_obj_get_parent(neighbour_images[i]),src!=NULL);
+    }
+    int n=library_count;shown(gallery_dial,n>1);
+    if(n>1){
+        float seg=DIAL_SPAN/(float)n;if(seg<DIAL_MIN_SEG)seg=DIAL_MIN_SEG;
+        /* Bottom rim runs right to left in LVGL angles, so the first wallpaper sits at the left end. */
+        float end=90+DIAL_SPAN/2.f-(DIAL_SPAN-seg)*selection/(n-1);
+        lv_arc_set_angles(gallery_dial,(int)lroundf(end-seg),(int)lroundf(end));
+    }
+}
 static void gallery_layout(void){
     if(!gallery||!tile_images[2])return;
     if(lv_obj_get_scroll_x(gallery)!=240)ui_transition_cache_invalidate(details[0]);
@@ -285,9 +303,9 @@ static void gallery_layout(void){
         if(src&&!src->data)src=NULL;
         const void *image=src;
         if(lv_image_get_src(tile_images[i])!=image)ui_transition_cache_invalidate(details[0]);
-        lv_image_set_src(tile_images[i],image);lv_image_set_scale(tile_images[i],256);shown(tile_images[i],src!=NULL);
+        lv_image_set_src(tile_images[i],image);lv_image_set_scale(tile_images[i],GALLERY_SCALE);shown(tile_images[i],src!=NULL);
     }
-    lv_obj_update_layout(gallery);lv_obj_scroll_to_x(gallery,240,LV_ANIM_OFF);gallery_rebinding=false;
+    lv_obj_update_layout(gallery);lv_obj_scroll_to_x(gallery,240,LV_ANIM_OFF);gallery_rebinding=false;gallery_decor();
 }
 static void gallery_scrolled(lv_event_t *e){
     if(gallery_rebinding)return;
@@ -308,9 +326,9 @@ void badge_ui_thumbnails_changed(void){
         int ordinal=(selection+i-1+count())%count();
         const lv_image_dsc_t *src=library_count?library_thumbs[ordinal]:NULL;
         if(src&&!src->data)src=NULL;
-        lv_image_set_src(tile_images[i],src);lv_image_set_scale(tile_images[i],256);shown(tile_images[i],src!=NULL);
+        lv_image_set_src(tile_images[i],src);lv_image_set_scale(tile_images[i],GALLERY_SCALE);shown(tile_images[i],src!=NULL);
     }
-    ui_transition_cache_invalidate(details[0]);
+    gallery_decor();ui_transition_cache_invalidate(details[0]);
 }
 /* One scene description for all existing slide/drawer routes. LVGL retains
  * final object geometry; the compositor receives absolute LCD positions only. */
@@ -619,19 +637,33 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
     button(p,"连接",56,212,119,48,go,4);button(p,"设置",185,212,119,48,go,3);button(p,"应用",75,271,210,48,apps,0);
     for(int i=0;i<5;i++){details[i]=box(root,0,0,360,360,UI_BG,0);shown(details[i],false);}
     p=details[0];header(p,"壁纸",1);
-    gallery=box(p,60,76,240,180,UI_BG,0);
+    for(int i=0;i<2;i++){
+        lv_obj_t *frame=box(p,i?310-32:50-32,GALLERY_Y-32,64,64,UI_SURFACE,LV_RADIUS_CIRCLE);lv_obj_set_style_clip_corner(frame,true,0);
+        neighbour_images[i]=lv_image_create(frame);lv_image_set_pivot(neighbour_images[i],0,0);lv_image_set_scale(neighbour_images[i],256*64/180);
+        lv_obj_set_style_image_opa(neighbour_images[i],140,0);shown(frame,false);
+    }
+    gallery=box(p,60,GALLERY_Y-90,240,180,UI_BG,0);lv_obj_set_style_bg_opa(gallery,0,0);
     lv_obj_add_flag(gallery,LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_ONE);
     lv_obj_remove_flag(gallery,LV_OBJ_FLAG_SCROLL_CHAIN|LV_OBJ_FLAG_GESTURE_BUBBLE);
     lv_obj_set_scroll_dir(gallery,LV_DIR_HOR);lv_obj_set_scroll_snap_x(gallery,LV_SCROLL_SNAP_CENTER);
     lv_obj_set_scrollbar_mode(gallery,LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(gallery,gallery_scrolled,LV_EVENT_ALL,NULL);
     for(int i=0;i<3;i++){
-        tiles[i]=box(gallery,i*240,0,240,180,UI_BG,0);lv_obj_add_flag(tiles[i],LV_OBJ_FLAG_SNAPPABLE);
-        tile_images[i]=lv_image_create(tiles[i]);lv_obj_set_pos(tile_images[i],30,0);lv_image_set_pivot(tile_images[i],0,0);
+        tiles[i]=box(gallery,i*240,0,240,180,UI_BG,0);lv_obj_set_style_bg_opa(tiles[i],0,0);lv_obj_add_flag(tiles[i],LV_OBJ_FLAG_SNAPPABLE);
+        lv_obj_t *frame=box(tiles[i],120-GALLERY_DISC/2,90-GALLERY_DISC/2,GALLERY_DISC,GALLERY_DISC,UI_SURFACE,LV_RADIUS_CIRCLE);lv_obj_set_style_clip_corner(frame,true,0);
+        lv_obj_remove_flag(frame,LV_OBJ_FLAG_CLICKABLE);
+        tile_images[i]=lv_image_create(frame);lv_obj_set_pos(tile_images[i],0,0);lv_image_set_pivot(tile_images[i],0,0);
     }
-    wall_title=center(p,"",77,258,206,&font14,UI_MUTED);
-    apply_button=button(p,"应用",78,281,96,44,apply,0);primary(apply_button);
-    delete_button=button(p,"删除",186,281,96,44,delete_clicked,0);
+    lv_obj_t *halo=box(p,180-GALLERY_DISC/2-6,GALLERY_Y-GALLERY_DISC/2-6,GALLERY_DISC+12,GALLERY_DISC+12,0,LV_RADIUS_CIRCLE);
+    lv_obj_set_style_bg_opa(halo,0,0);lv_obj_set_style_border_width(halo,3,0);lv_obj_set_style_border_color(halo,lv_color_hex(UI_ACCENT),0);lv_obj_remove_flag(halo,LV_OBJ_FLAG_CLICKABLE);
+    gallery_dial=lv_arc_create(p);lv_obj_set_pos(gallery_dial,180-RIM_RADIUS,180-RIM_RADIUS);lv_obj_set_size(gallery_dial,2*RIM_RADIUS,2*RIM_RADIUS);
+    lv_arc_set_rotation(gallery_dial,0);lv_arc_set_bg_angles(gallery_dial,90-DIAL_SPAN/2,90+DIAL_SPAN/2);lv_obj_remove_flag(gallery_dial,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_opa(gallery_dial,0,LV_PART_KNOB);lv_obj_set_style_bg_opa(gallery_dial,0,0);
+    for(int part=0;part<2;part++){lv_style_selector_t sel=part?LV_PART_INDICATOR:LV_PART_MAIN;
+        lv_obj_set_style_arc_width(gallery_dial,4,sel);lv_obj_set_style_arc_rounded(gallery_dial,true,sel);lv_obj_set_style_arc_color(gallery_dial,lv_color_hex(part?UI_ACCENT:UI_LINE),sel);}
+    wall_title=center(p,"",77,250,206,&font14,UI_MUTED);
+    apply_button=button(p,"应用",86,274,90,40,apply,0);primary(apply_button);
+    delete_button=button(p,"删除",184,274,90,40,delete_clicked,0);
     p=details[1];header(p,"设置",1);button(p,"显示",61,100,238,58,go,5);button(p,"设备信息",61,171,238,58,go,6);button(p,"立即息屏",85,247,190,48,sleep_clicked,0);
     p=details[2];header(p,"连接",1);button(p,"Wi-Fi",51,103,124,99,wifi,0);button(p,"蓝牙",185,103,124,99,ble,0);primary(button(p,"手机管理",78,228,204,52,manage,0));
     p=details[3];header(p,"显示",3);sliders[1]=slider(p,1,153);text(p,"减少动态",65,211,167,&font18,UI_TEXT);
