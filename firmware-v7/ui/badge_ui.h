@@ -84,6 +84,7 @@ void badge_ui_motion(void);
 /* Animated: sleep closes an iris first, wake reopens it. sleep_now skips the animation. */
 void badge_ui_sleep(bool sleep);
 void badge_ui_sleep_now(bool sleep);
+void badge_ui_tap_home(void);
 bool badge_ui_is_asleep(void);
 bool badge_ui_gallery_clean(void);
 void badge_ui_set_photo(const lv_image_dsc_t *photo);

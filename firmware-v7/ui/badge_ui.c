@@ -864,6 +864,14 @@ void badge_ui_connected(bool on){connected=on;if(!on){applying=false;badge_ui_re
 void badge_ui_wall_pending(bool pending){ui_transition_cache_invalidate(home[0]);wall_pending=pending;shown(photo,wallpaper(s->wallpaper_index)&&!pending);if(!pending)applying=false;gallery_layout();preview_label();}
 void badge_ui_settings(int v,bool r){brightness_preview=-1;s->brightness=v;s->reduced_motion=r;badge_ui_refresh();if(save_settings)save_settings();}
 void badge_ui_motion(void){if(sleeping)badge_ui_sleep(false);}
+/* Double tap on the case while awake: go home from anywhere outside the apps, which use motion. */
+void badge_ui_tap_home(void){
+    int app,loading,error,tiles,players;badge_apps_status(&app,&loading,&error,&tiles,&players);
+    if(sleeping||app>=0||current>8||badge_ui_transition_active()||ui_transition_cache_direct_active()||drag.down)return;
+    if(current==0&&!display_index)return;
+    if(current==7){badge_ui_page(0,true);return;}
+    badge_ui_page(display_index?7:0,true);
+}
 /* Iris: a black ring whose border closes to the centre before sleep and opens on wake.
    The backlight follows `sleeping`, so it stays on while the iris closes and the motion is seen. */
 static bool iris_closing;
