@@ -549,6 +549,34 @@ static lv_obj_t *slider(lv_obj_t *p,int which,int y){
     lv_obj_set_style_pad_all(o,9,LV_PART_KNOB);lv_obj_set_style_radius(o,16,LV_PART_KNOB);lv_obj_set_style_radius(o,8,LV_PART_MAIN);lv_obj_set_style_radius(o,8,LV_PART_INDICATOR);
     lv_obj_add_event_cb(o,brightness_changed,LV_EVENT_VALUE_CHANGED,NULL);lv_obj_add_event_cb(o,brightness_released,LV_EVENT_RELEASED,NULL);lv_obj_add_event_cb(o,brightness_cancelled,LV_EVENT_PRESS_LOST,NULL);return o;
 }
+/* Member medallion: navy field, two hairline rings, rim inscriptions, name at the centre. */
+static void ring(lv_obj_t *p,int r,uint32_t color,lv_opa_t opa){
+    lv_obj_t *o=box(p,180-r,180-r,2*r,2*r,0,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(o,0,0);
+    lv_obj_set_style_border_width(o,1,0);lv_obj_set_style_border_color(o,lv_color_hex(color),0);lv_obj_set_style_border_opa(o,opa,0);
+}
+static void inscribe(lv_obj_t *p,const char *value,int middle,bool top){
+    lv_obj_t *o=lv_arclabel_create(p);lv_obj_set_pos(o,0,0);lv_obj_set_size(o,360,360);lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
+    lv_arclabel_set_text_static(o,value);lv_arclabel_set_radius(o,157);
+    lv_obj_set_style_text_font(o,&font14,0);lv_obj_set_style_text_color(o,lv_color_hex(0xBFD5F4),0);lv_obj_set_style_text_letter_space(o,2,0);
+    /* Top text runs clockwise and bottom text counter-clockwise, so both read upright. */
+    lv_arclabel_set_dir(o,top?LV_ARCLABEL_DIR_CLOCKWISE:LV_ARCLABEL_DIR_COUNTER_CLOCKWISE);
+    lv_arclabel_set_text_vertical_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);lv_arclabel_set_text_horizontal_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);
+    lv_arclabel_set_angle_start(o,middle-80);lv_arclabel_set_angle_size(o,160);
+}
+static void medallion(lv_obj_t *p){
+    const uint32_t gilt=0xBFD5F4;
+    lv_obj_set_style_bg_color(p,lv_color_hex(0x124689),0);
+    ring(p,172,gilt,110);ring(p,141,gilt,110);
+    inscribe(p,"NBTCA  ·  MEMBER",270,true);inscribe(p,"COMPUTER  ASSOCIATION",90,false);
+    for(int side=0;side<2;side++){lv_obj_t *d=box(p,side?334:20,177,6,6,gilt,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(d,200,0);}
+    lv_obj_t *mark=lv_image_create(p);lv_image_set_src(mark,&badge_logo);lv_image_set_pivot(mark,0,0);lv_image_set_scale(mark,112);
+    lv_obj_set_pos(mark,147,62);lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
+    bool long_name=strlen(CABADGE_MEMBER_NAME)>5;
+    lv_obj_t *name=center(p,CABADGE_MEMBER_NAME,55,long_name?160:148,250,long_name?&font36:&font56,0xFFFFFF);
+    if(long_name)lv_obj_set_style_text_letter_space(name,-2,0);
+    lv_obj_t *rule=box(p,150,226,60,1,gilt,0);lv_obj_set_style_bg_opa(rule,120,0);
+    center(p,"计算机协会",80,238,200,&font18,0xE0ECFF);
+}
 void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
     s=state;save_settings=save;current=0;display_index=0;selection=0;connected=!state->live;
     root=box(parent,0,0,360,360,0,0);
@@ -557,12 +585,7 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
 #endif
     for(int i=0;i<2;i++){home[i]=box(root,i*360,0,360,360,0xE7EDF5,0);draggable(home[i],0);}
     photo=lv_image_create(home[0]);lv_image_set_src(photo,NULL);shown(photo,false);lv_obj_remove_flag(photo,LV_OBJ_FLAG_CLICKABLE);
-    center(home[1],"NBTCA",116,43,128,&font18,UI_ACCENT);
-    lv_obj_t *card=box(home[1],31,96,298,181,0x124689,25);lv_obj_set_style_clip_corner(card,true,0);
-    for(int i=0;i<3;i++){lv_obj_t *arc=box(card,183+i*17,-33+i*8,180,235,0x124689,110);lv_obj_set_style_bg_opa(arc,0,0);lv_obj_set_style_border_color(arc,lv_color_hex(0x5685C3),0);lv_obj_set_style_border_width(arc,1,0);}
-    text(card,"NBTCA / MEMBER",21,17,209,&font14,0xBFD5F4);lv_obj_t *member_name=text(card,CABADGE_MEMBER_NAME,19,strlen(CABADGE_MEMBER_NAME)>5?68:56,183,strlen(CABADGE_MEMBER_NAME)>5?&font36:&font56,0xFFFFFF);if(strlen(CABADGE_MEMBER_NAME)>5)lv_obj_set_style_text_letter_space(member_name,-2,0);text(card,"计算机协会",23,137,174,&font18,0xE0ECFF);
-    lv_obj_t *mark=lv_image_create(card);lv_image_set_src(mark,&badge_logo);lv_image_set_pivot(mark,0,0);lv_image_set_scale(mark,126);lv_obj_set_pos(mark,211,72);lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
-    center(home[1],"COMPUTER ASSOCIATION",74,293,212,&font14,UI_MUTED);
+    medallion(home[1]);
     /* Keep real widgets: the shared transition cache owns the only raster copy. */
     status=box(root,80,246,200,80,UI_SURFACE,24);button(status,"控制",10,18,85,44,go,8);button(status,"功能",105,18,85,44,go,1);shown(status,false);
     for(int i=0;i<2;i++){drawers[i]=box(root,0,i?360:-360,360,360,UI_BG,0);draggable(drawers[i],i?1:-1);shown(drawers[i],false);}
