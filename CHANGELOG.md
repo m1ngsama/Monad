@@ -28,6 +28,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - After two minutes asleep, Wi-Fi and BLE advertising pause and resume on wake.
 - `dependencies.lock` records the component versions the firmware actually builds with, so warm-cache builds no longer contact the registry.
 - Font regeneration reuses committed glyphs byte for byte.
+- The TLS root bundle uses the ESP-IDF common set, 38 major authorities including ISRG for BlueMap, instead of all 145; the bundle shrinks from about 68 KB to 17 KB.
 - The 36 and 56 px display fonts carry only printable ASCII, since they only draw member names and the product name. The firmware image shrinks by 0.4 to 1.2 MB depending on the member name length.
 - Repository layout: `firmware-v7/` is now `firmware/`, and `docs/` is split into `guide/`, `design/`, `records/` and `releases/` with English file names.
 
