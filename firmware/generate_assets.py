@@ -14,6 +14,7 @@ base_chars=set(chars)
 grok_chars=set()
 for path in [ROOT/'ui/grok.c', ROOT/'ui/grok_data.h']:
     grok_chars.update(c for c in path.read_text(encoding='utf-8') if 127<ord(c)<65535)
+display_chars=set(chr(c) for c in range(32,127))
 chars=sorted(chars,key=ord)
 target=ROOT/'ui/assets.c'
 committed=target.read_text(encoding='utf-8') if target.exists() else ''
@@ -31,7 +32,9 @@ def committed_glyphs(stem):
 
 out=['#include "badge_ui.h"\n']
 for size in [14,18,24,36,56]:
-    chars=sorted(base_chars | (grok_chars if size==18 else set()),key=ord)
+    # 36 and 56 px only draw member names and the product name, which are printable ASCII;
+    # carrying every Chinese glyph at those sizes cost about 1.2 MB of flash.
+    chars=sorted(display_chars if size>=36 else base_chars | (grok_chars if size==18 else set()),key=ord)
     stem=f'f{size}'
     reuse,metrics=committed_glyphs(stem)
     font=ImageFont.truetype(str(ROOT/'vendor/fonts/NotoSansSC.ttf'),size)
