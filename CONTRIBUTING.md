@@ -10,7 +10,7 @@ Open an [issue](https://github.com/m1ngsama/Monad/issues/new/choose) and pick th
 
 1. Fork the repository and create a branch from `main`, one branch per change.
 2. Set up the toolchain with `tools/bootstrap.ps1`, as described in the [build guide](docs/guide/build.md).
-3. Make the change in the style of the code around it. The firmware keeps functions compact and comments rare: only explain a pitfall a later maintainer would otherwise hit again.
+3. Make the change in the style of the code around it. The firmware keeps functions compact and comments rare: only explain a pitfall a later maintainer would otherwise hit again. Several statements may share a line, but break a function into lines that each do one thing, as in `badge_ui_sleep_now`; a pure reformat must produce the same image, which you can confirm by comparing `firmware.bin` sizes or disassembly.
 4. Run the checks below and make sure they pass.
 5. If the change affects the board, test it on real hardware and record what you measured, including what did not work, in the [board test record](docs/records/board-test-record.md).
 6. Open a pull request.
