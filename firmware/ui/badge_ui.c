@@ -650,11 +650,19 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
     lv_obj_t *w=button(p,"Wi-Fi",48,102,127,76,wifi_toggle,0);wifi_text=lv_obj_get_child(w,0);primary(w);lv_obj_add_event_cb(w,wifi_long,LV_EVENT_LONG_PRESSED,NULL);
     lv_obj_t *b=button(p,"蓝牙",185,102,127,76,ble_toggle,0);ble_text=lv_obj_get_child(b,0);primary(b);lv_obj_add_event_cb(b,ble_long,LV_EVENT_LONG_PRESSED,NULL);
     sliders[0]=slider(p,0,236);button(p,"手机管理",64,267,112,44,manage,0);button(p,"息屏",184,267,112,44,sleep_clicked,0);box(p,154,331,52,4,0xAAB6C3,2);
-    p=drawers[1];box(p,154,23,52,4,0xAAB6C3,2);center(p,"功能",82,46,196,&font36,UI_TEXT);
-    lv_obj_t *f=button(p,"",47,113,266,91,go,2),*thumb=box(f,12,12,67,67,UI_BG,16);lv_obj_set_style_clip_corner(thumb,true,0);
-    menu_photo=lv_image_create(thumb);lv_image_set_pivot(menu_photo,0,0);lv_image_set_scale(menu_photo,48);shown(menu_photo,false);
-    text(f,"壁纸",98,14,137,&font24,UI_TEXT);text(f,"选一张喜欢的",98,52,151,&font14,UI_MUTED);
-    button(p,"连接",56,212,119,48,go,4);button(p,"设置",185,212,119,48,go,3);button(p,"应用",75,271,210,48,apps,0);
+    p=drawers[1];box(p,154,23,52,4,0xAAB6C3,2);
+    /* Functions as a dial: the wallpaper is the hero disc, the other destinations sit on an arc over the lower rim. */
+    lv_obj_t *ring=box(p,180-74,118-74,148,148,0,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(ring,0,0);
+    lv_obj_set_style_border_width(ring,3,0);lv_obj_set_style_border_color(ring,lv_color_hex(UI_ACCENT),0);
+    lv_obj_t *f=button(p,"",180-68,118-68,136,136,go,2);lv_obj_set_style_radius(f,LV_RADIUS_CIRCLE,0);lv_obj_set_style_clip_corner(f,true,0);
+    menu_photo=lv_image_create(f);lv_image_set_pivot(menu_photo,0,0);lv_image_set_scale(menu_photo,256*136/180);lv_obj_set_pos(menu_photo,0,0);shown(menu_photo,false);
+    lv_obj_remove_flag(menu_photo,LV_OBJ_FLAG_CLICKABLE);
+    center(p,"壁纸",130,196,100,&font18,UI_TEXT);
+    static const char *const stops[]={"连接","应用","设置"};
+    for(int i=0;i<3;i++){
+        float a=(150-60*i)/57.29578f;int cx=180+(int)lroundf(112*cosf(a)),cy=180+(int)lroundf(112*sinf(a));
+        lv_obj_t *o=button(p,stops[i],cx-36,cy-36,72,72,i==1?apps:go,i==0?4:3);lv_obj_set_style_radius(o,LV_RADIUS_CIRCLE,0);if(i==1)primary(o);
+    }
     for(int i=0;i<5;i++){details[i]=box(root,0,0,360,360,UI_BG,0);shown(details[i],false);}
     p=details[0];header(p,"壁纸",1);
     for(int i=0;i<2;i++){
