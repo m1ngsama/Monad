@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Upstream CABadge
+    url: https://github.com/nbtca/CABadge/issues
+    about: Hardware, PCB, enclosure and problems shared by every CABadge.
+  - name: Security problem
+    url: https://github.com/m1ngsama/Monad/security/advisories/new
+    about: Report privately, not in a public issue.

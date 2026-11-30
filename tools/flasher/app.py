@@ -1,4 +1,4 @@
-"""Firmware package checks and esptool flashing used by firmware-v7/workbench.py."""
+"""Firmware package checks and esptool flashing used by firmware/workbench.py."""
 import contextlib
 import hashlib
 import io

@@ -1,99 +1,142 @@
+<div align="center">
+
+<img src="docs/images/monad/medallion.webp" width="200" alt="The Monad member card: a navy medallion with a rim inscription around the member's name" />
+
 # Monad
 
-Monad 是 [CABadge 计协电子吧唧](https://github.com/nbtca/CABadge)的个人固件变体，面向已经装好外壳的 V2.1 成品板。硬件、PCB 与外壳沿用上游，这里专门维护软件：把整套界面按圆形屏幕重新设计，打磨转场与省电，并补上封壳后仍能观察板子状态的工具。
+**Firmware for a round 360 × 360 ESP32-S3 badge, designed for the circle.**
 
-名字取自莱布尼茨的“单子”：不可再分、自成一体，又映照整个宇宙。一枚小小的圆形徽章，正是这样一个独立运转的单元。
+[![Checks](https://github.com/m1ngsama/Monad/actions/workflows/repository.yml/badge.svg)](https://github.com/m1ngsama/Monad/actions/workflows/repository.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![ESP-IDF 6.1](https://img.shields.io/badge/ESP--IDF-6.1-e7352c.svg)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/)
+[![LVGL 9.4](https://img.shields.io/badge/LVGL-9.4-2b7bb9.svg)](https://lvgl.io)
+
+English · [简体中文](README.zh-CN.md)
+
+</div>
+
+Monad is a personal firmware variant of [CABadge](https://github.com/nbtca/CABadge), the open-source badge of the NBT Computer Association. It runs on the same sealed V2.1 hardware and keeps upstream's PCB and enclosure. All the work here is in software: an interface redrawn around the round screen, smoother transitions, a lighter idle load, and tools that show what a badge you can no longer open is doing.
+
+The name comes from Leibniz's *monad*, a simple, self-contained unit that mirrors the whole. A small round badge running on its own is one.
 
 <p align="center">
-  <img src="docs/images/monad/medallion.webp" width="240" alt="Monad 名片：深蓝勋章，外圈环刻 NBTCA · MEMBER 与 COMPUTER ASSOCIATION，中央是成员名字" />
-  <img src="docs/images/monad/control-center.webp" width="240" alt="Monad 控制中心：左侧外圈弧显示电量，右侧外圈弧是亮度转盘" />
-  <img src="docs/images/monad/gallery.webp" width="240" alt="Monad 壁纸页：圆形取景器显示当前壁纸，两侧露出前后两张，底部外圈弧标出位置" />
+  <img src="docs/images/monad/control-center.webp" width="240" alt="Control center: battery on the left rim, a brightness dial on the right rim" />
+  <img src="docs/images/monad/gallery.webp" width="240" alt="Wallpaper gallery: the selection in a round viewfinder, neighbours at the sides, position on the bottom rim" />
   <br />
-  <sub>名片勋章 · 外圈控制中心 · 圆形取景器选壁纸（由固件同款 LVGL 与字体离线渲染）</sub>
+  <sub>Control center and wallpaper gallery, rendered offline with the firmware's own LVGL build and fonts.</sub>
 </p>
 
-## 与上游的不同
+## Contents
 
-**为圆形而设计。** 屏幕边缘承担状态和操作，正中留给内容。
+- [Highlights](#highlights)
+- [Hardware](#hardware)
+- [Getting started](#getting-started)
+- [Repository layout](#repository-layout)
+- [Relationship to upstream](#relationship-to-upstream)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
-- 控制中心左侧外圈弧显示电量，由下往上填充；右侧外圈弧是亮度转盘，沿边缘拖动即可调节。
-- 名片改成一枚勋章，外圈环刻铭文，上下两段文字都正向可读。
-- 壁纸页改成圆形取景器，两侧露出前后两张，底部外圈弧标出当前是第几张。
-- 提示条贴着底部外圈弯曲；息屏和亮屏用相机光圈式的收拢与展开动画。
+## Highlights
 
-**更顺的交互。**
+**Designed for the circle.** The rim carries state and controls, and the centre is left for content.
 
-- 每个二级页面都能从左边缘右滑返回，返回按钮始终保持在最上层，不会被控件盖住。
-- 亮屏时双击外壳回到主页，小应用内不响应。
+- The battery level fills the left rim from the bottom up. Brightness is a dial on the right rim: drag the knob along the edge.
+- The member card is a medallion, with an inscription around the rim that reads upright at top and bottom.
+- The wallpaper gallery is a round viewfinder. The neighbouring wallpapers show at the sides and the position is marked on the bottom rim.
+- Notifications sit in a band along the bottom rim. Sleep and wake close and open like a camera iris.
 
-**更流畅，也更省电。** 数据为实板测量，屏幕时钟保持在面板规格内的 40 MHz。
+**Easier to navigate.** Every detail page goes back with a swipe from the left edge, and back buttons always stay on top. While the screen is on, a double tap on the case returns home.
 
-- 抽屉与名片转场从约 46 帧/秒提高到约 51 帧/秒。
-- 息屏时降低传感器与服务轮询频率，LVGL 线程在核心 1 的占用从约 39% 降到约 18%。
-- 息屏满两分钟后暂停 Wi-Fi 射频与蓝牙广播，亮屏后恢复；保存的开关与网络不变。
+**Faster and lighter.** Measured on the board, with the panel kept at its rated 40 MHz:
 
-**封壳后仍能看清板子。**
+| | Upstream | Monad |
+| --- | ---: | ---: |
+| Drawer and card transitions | ~46 fps | ~51 fps |
+| LVGL load on core 1, screen off | ~39% | ~18% |
+| Radios after 2 min asleep | on | paused, restored on wake |
 
-- 设备信息页显示电压、运行时长和异常重启次数。
-- 固件在 NVS 中保留一份固定大小的电压、温度与重启日志，异常重启单独保存，不会被日常记录挤掉。
-- [`tools/badge_monitor.py`](tools/badge_monitor.py) 可以持续监测板子状态，也能读出这份日志。
-- 控制中心如实显示充电状态。这块板开机时无法充电，界面会显示“USB 供电”；关机后插着 USB 才会充电。
+**Observable when sealed.** The device page shows battery voltage, uptime and abnormal resets. A fixed-size log in NVS keeps voltage, temperature and resets, and stores crashes separately so routine samples never push them out. [`tools/badge_monitor.py`](tools/badge_monitor.py) watches the badge live and reads that log.
 
-每一项改动的实板测量、失败的尝试与边界都记录在[首板测试记录](首板测试记录.md)。
+**Honest about charging.** This board cannot charge while it is on (see [#10](https://github.com/m1ngsama/Monad/issues/10)), so the control center shows *USB power* instead of a false *charging*. It charges while powered off.
 
-## 使用
+Each change is backed by board measurements, including the attempts that failed, in the [board test record](docs/records/board-test-record.md) (Chinese).
 
-这是源码仓库，没有发布固件包。先按[构建说明](docs/BUILD.md)安装工具链，再编译个人变体：
+## Hardware
 
-```sh
-pwsh -NoProfile -File firmware-v7/usb_screen/build.ps1 -BuildVariant <名字> -MemberName <名片上的名字>
-```
-
-只需写入应用分区 `0x10000`，NVS 设置与壁纸分区保持不动：
-
-```sh
-python -m esptool --chip esp32s3 -p <串口> write-flash 0x10000 outputs/builds/<构建目录>/firmware.bin
-```
-
-读取板载日志：
-
-```sh
-python tools/badge_monitor.py log
-```
-
-## 版本与资料对应
-
-Monad 与上游共用硬件，固件源码在此单独演进。
-
-| 资料 | 来源 |
+| | |
 | --- | --- |
-| 固件源码 | 本仓库 `main`，基于上游 [7.9.23-timetiles-fix](firmware-v7/version.json) |
-| 上游正式与测试固件 | [CABadge Releases](https://github.com/nbtca/CABadge/releases) |
-| 当前 PCB | [V2.1 GEK100 / 星火计划](hardware/pcb/current/README.md) |
-| 配套外壳 | [V11 一体杯壳 + V11_Button_R2](hardware/enclosure/releases/V11_V2_1_20261020/README.md) |
-| 历史硬件 | [V1 首板 c7c59dff](hardware/pcb/archive/V1_c7c59dff/README.md) |
+| SoC | ESP32-S3R8, 8 MB octal PSRAM, 16 MB flash |
+| Display | 360 × 360 round ST77916 over QSPI, capacitive touch |
+| Sensors | SC7A20 accelerometer, battery ADC, die temperature |
+| Power | SGM62117 buck-boost, TP4056 charger, single-cell Li-ion |
+| Board | [V2.1 GEK100](hardware/pcb/current/README.md), 50 mm round, 4 layers |
+| Enclosure | [V11 cup and button](hardware/enclosure/releases/V11_V2_1_20261020/README.md) |
 
-复刻硬件、焊接与装配请参照[复刻与安装](docs/REPRODUCE.md)，那部分完全沿用上游。
+Building a badge from scratch is covered in the [reproduction guide](docs/guide/reproduce.md) (Chinese).
 
-## 与上游的关系
+## Getting started
 
-Monad 是 [nbtca/CABadge](https://github.com/nbtca/CABadge) 的分支，定期同步上游 `main`。修复与通用改进会在实板验证后，以独立的干净提交向上游提交 PR；带有个人风格的设计只留在这里。下一版 PCB 的硬件建议整理在 [issue #10](https://github.com/m1ngsama/Monad/issues/10)。
+Monad ships as source; there are no release binaries yet.
 
-## 目录
+1. Install the toolchain. PowerShell 7 and Python 3.10 or later are needed, on Windows, macOS or Linux.
 
-| 目录 | 内容 |
+   ```sh
+   pwsh -NoProfile -File tools/bootstrap.ps1
+   ```
+
+2. Build a variant with your name on the member card.
+
+   ```sh
+   pwsh -NoProfile -File firmware/usb_screen/build.ps1 -BuildVariant <id> -MemberName <name>
+   ```
+
+3. Flash the application partition only. NVS settings and the wallpaper library stay untouched.
+
+   ```sh
+   python -m esptool --chip esp32s3 -p <port> write-flash 0x10000 outputs/builds/<build>/firmware.bin
+   ```
+
+4. Read the on-board log.
+
+   ```sh
+   python tools/badge_monitor.py log
+   ```
+
+Build flags and host tests are described in the [build guide](docs/guide/build.md) (Chinese).
+
+## Repository layout
+
+| Path | Contents |
 | --- | --- |
-| `firmware-v7/` | 固件、UI、协议与宿主检查 |
-| `hardware/` | PCB 工程、V1 归档、BOM、制造包与外壳（沿用上游） |
-| `tools/` | 环境安装、烧录、监测、仓库检查与发布工具 |
-| `docs/` | 构建、架构、复刻及已知问题 |
+| [`firmware/`](firmware/README.md) | Firmware, UI, USB protocol and host tests |
+| [`apps/`](apps/README.md) | Self-contained badge apps |
+| [`hardware/`](hardware/README.md) | PCB projects, BOM, fabrication packages and enclosure, from upstream |
+| `tools/` | Toolchain setup, flashing, monitoring, repository checks and release tools |
+| [`docs/`](docs/INDEX.md) | Guides, design notes, board records and release notes |
 
-[完整文档索引](docs/INDEX.md) · [已知问题](docs/KNOWN_ISSUES.md) · [第三方来源与许可](docs/THIRD_PARTY.md)
+## Relationship to upstream
 
-## 致谢
+Monad tracks [nbtca/CABadge](https://github.com/nbtca/CABadge) `main`. Fixes and general improvements go back upstream as separate, board-verified pull requests, and personal design choices stay here. Hardware suggestions for the next board revision are collected in [#10](https://github.com/m1ngsama/Monad/issues/10).
 
-CABadge 由计算机协会成员共同设计，原作者为 [Egger0](https://github.com/Egger0)。上游的打板得到 **[嘉立创](https://www.jlc.com/)** 与 **[华秋](https://www.hqpcb.com/)** 的免费支持。
+## Documentation
 
-## 许可
+Most of the project documentation is written in Chinese for its original readers.
 
-沿用上游的 [MIT License](LICENSE)。第三方字体、库、模型和素材遵循各自许可；字体许可见 [FONT-LICENSE.txt](firmware-v7/ui/FONT-LICENSE.txt)。
+- [Documentation index](docs/INDEX.md)
+- [UI architecture](docs/design/ui-architecture.md)
+- [Known issues](docs/known-issues.md)
+- [Third-party sources and licenses](docs/third-party.md)
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report security problems as described in [SECURITY.md](SECURITY.md). Notable changes are listed in the [changelog](CHANGELOG.md).
+
+## Acknowledgements
+
+CABadge was designed by members of the NBT Computer Association; its original author is [Egger0](https://github.com/Egger0). Upstream board fabrication was supported by [JLC](https://www.jlc.com/) and [HQPCB](https://www.hqpcb.com/).
+
+## License
+
+[MIT](LICENSE), as upstream. Third-party fonts, libraries, models and assets keep their own licenses; see [third-party sources](docs/third-party.md) and [FONT-LICENSE.txt](firmware/ui/FONT-LICENSE.txt).

@@ -1,0 +1,9 @@
+# Many firmware files mix CRLF and LF on purpose; editors must not rewrite line endings or whitespace.
+root = true
+
+[*]
+charset = utf-8
+
+[*.{yml,yaml,json}]
+indent_style = space
+indent_size = 2

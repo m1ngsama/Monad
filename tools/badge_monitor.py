@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'firmware-v7' / 'usb_screen'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'firmware' / 'usb_screen'))
 from framing import Decoder, packet
 
 PCB = 0xc7c59dff

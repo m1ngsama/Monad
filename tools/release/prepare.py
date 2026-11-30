@@ -129,7 +129,12 @@ def verify_firmware(directory, source_root=ROOT, source_ref='HEAD'):
         raise ValueError('Cannot publish a firmware build from dirty source')
     if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source_root):
         raise ValueError('Source worktree is dirty; commit before preparing a release')
-    config = json.loads(subprocess.check_output(['git', 'show', commit + ':firmware-v7/version.json'], cwd=source_root))
+    inputs = meta.get('source_inputs', {})
+    # Builds before the repository restructure recorded the firmware under firmware-v7/.
+    firmware_dir = next((d for d in ('firmware', 'firmware-v7') if d + '/version.json' in inputs), None)
+    if firmware_dir is None:
+        raise ValueError('Missing source input fingerprints')
+    config = json.loads(subprocess.check_output(['git', 'show', commit + ':' + firmware_dir + '/version.json'], cwd=source_root))
     variant = meta.get('build_variant', '')
     if variant and not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}', variant):
         raise ValueError('Invalid firmware variant')
@@ -138,11 +143,8 @@ def verify_firmware(directory, source_root=ROOT, source_ref='HEAD'):
         raise ValueError('Firmware version exceeds the ESP-IDF app-description field')
     if meta.get('firmware_version') != version:
         raise ValueError('Firmware version differs from the selected source version/variant')
-    inputs = meta.get('source_inputs', {})
-    if 'firmware-v7/version.json' not in inputs:
-        raise ValueError('Missing source input fingerprints')
     # Vendor files are downloaded inputs, separately fingerprinted by the build.
-    tracked_inputs = [name for name in inputs if not name.startswith('firmware-v7/vendor/lvgl-9.4.0/')]
+    tracked_inputs = [name for name in inputs if not name.startswith(firmware_dir + '/vendor/lvgl-9.4.0/')]
     queries = ''.join(commit + ':' + name + '\n' for name in tracked_inputs).encode('utf-8')
     objects = subprocess.check_output(['git', 'cat-file', '--batch'], input=queries, cwd=source_root)
     offset = 0

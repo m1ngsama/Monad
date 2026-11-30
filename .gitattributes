@@ -1,0 +1,2 @@
+# Firmware sources keep their committed line endings; do not let Git convert them.
+* -text
