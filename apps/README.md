@@ -14,7 +14,7 @@
 `ui/badge_ui.h` 等仅作为宿主接口声明随包保存；测试脚本只调整目录和工具路径。
 
 应用依赖 CABadge 的 LVGL、字体、Wi-Fi/BLE、传感器和系统生命周期；不是可单独烧录的固件。
-本目录发布不改变 [firmware-v7](../firmware-v7/README.md) 的公开源码版本、默认构建或 Release。
+本目录发布不改变 [firmware](../firmware/README.md) 的公开源码版本、默认构建或 Release。
 特别是宝可梦需要自己的新版 BLE 适配及接口，不能只复制一个 `.c` 文件到旧固件就运行。
 MC 地图的界面仍位于共享应用壳 `apps.c`，保留原结构，具体依赖见各目录说明。
 

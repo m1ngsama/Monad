@@ -18,13 +18,13 @@
 ## 实体固件验证（2026-09-21 用户更新）
 
 - 用户明确要求不再用模拟器验收画面；固件编译后直接烧录到实板测试。保留必要的 DMA 生命周期、协议和错误路径代码检查，不把模拟器运行作为交付前置条件。
-- 当前双绘图缓冲与异步 DMA 工作在 `firmware-v7` 维护，构建版本由 `firmware-v7/version.json` 定义，公开版本和下载以根 `README.md` 的版本表为准。`firmware-v7/HANDOFF.md` 提供开发入口。保留 `firmware-article` 8.0 的独立源码和发布包。
+- 当前双绘图缓冲与异步 DMA 工作在 `firmware` 维护，构建版本由 `firmware/version.json` 定义，公开版本和下载以根 `README.md` 的版本表为准。`firmware/HANDOFF.md` 提供开发入口。保留 `firmware-article` 8.0 的独立源码和发布包。
 - 防撕裂是实体显示验收条件。保留传输顺序和缓冲所有权；TE 未接，不能凭双缓冲或软件测试承诺无扫描撕裂，需记录实屏目视反馈。
 
 ## 仓库维护与发布
 
 - 通用开发、个人定制和结构整理使用独立分支；并行任务使用独立工作树，保留其他任务的未提交文件。
 - 构建环境入口为 `tools/bootstrap.ps1`，默认 `CABADGE_BUILD_ROOT=F:\CABadgeBuild`。旧 `firmware/bringup/.venv` 不是当前构建依赖。
-- 宿主检查在 `firmware-v7/tests/host/`；仓库门禁为 `tools/repository/check_repository.py` 与 `test_repository.py`。离线检查不打开设备。
+- 宿主检查在 `firmware/tests/host/`；仓库门禁为 `tools/repository/check_repository.py` 与 `test_repository.py`。离线检查不打开设备。
 - 发布使用 `tools/release/prepare.py`，核对源码提交、版本、文件指纹及具体 R2 修订。不得移动既有标签或把旧附件冒充新构建。
 - `hardware/pcb/current`、V1 归档与冻结制造集合各自保持职责；KiCad/EDA 不自动互相覆盖。完整模型库与历史验证材料不能按相同文件名批量删除。

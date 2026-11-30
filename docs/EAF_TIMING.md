@@ -8,7 +8,7 @@ Official EAF payload is unchanged. CABadge stores JXWT v1 at byte64 of the exist
 
 视频可按20或30FPS抽帧，GIF应保留每帧duration。等时长保存CONSTANT，不等时长保存PER_FRAME；配套生成同名 `.eaf.timing`，格式见上文。缺失/零时长回退33333us，非零时长限制10ms至60s。图片可选择完整保留加黑边或居中裁切；圆屏边缘仍会裁切，视频音频不保留。
 
-没有转换工具时，可以先使用仓库自带的 `firmware-v7/assets/wallpapers/live_test.eaf` 及其 timing 文件验证播放。已有 `.eaf` 可直接用以下上传工具，缺少 timing 时按旧版30FPS默认节奏播放。
+没有转换工具时，可以先使用仓库自带的 `firmware/assets/wallpapers/live_test.eaf` 及其 timing 文件验证播放。已有 `.eaf` 可直接用以下上传工具，缺少 timing 时按旧版30FPS默认节奏播放。
 
 `python tools/upload_eaf.py F:/CABadgeBuild/wallpapers/name.eaf --port COM3`
 
@@ -16,7 +16,7 @@ Automatically validates/uploads the adjacent .eaf.timing using the existing USB 
 
 Direct stream prepare returns the duration of the decoded frame. Worker adds it to the absolute deadline, subtracts work already spent and waits only the remaining time. An overrun preserves sequential frames and rebases the deadline, avoiding busy catch-up; timing targets faster than the hardware are not guaranteed. Resume resets the clock and starts at the retained current frame. No renderer/DMA/ownership changes. Only the legacy fallback remains fixed30 in the formal backend; the untouched optional emote prototype still uses30FPS.
 
-Software check: `python firmware-v7/tests/host/test_eaf_timing.py`. Board results: outputs/cabadge-v7.9.15-eaf-timing/basic-check.json and root 首板测试记录.md R81. Fixed30 and variable80/180/420ms, pause/resume, static switch, reboot persistence and legacy playback passed USB checks; visual artifacts/physical gestures require user confirmation. Test resources removed; originalSTATIC ID9 restored.
+Software check: `python firmware/tests/host/test_eaf_timing.py`. Board results: outputs/cabadge-v7.9.15-eaf-timing/basic-check.json and root 首板测试记录.md R81. Fixed30 and variable80/180/420ms, pause/resume, static switch, reboot persistence and legacy playback passed USB checks; visual artifacts/physical gestures require user confirmation. Test resources removed; originalSTATIC ID9 restored.
 
 Luo Xiaohei: original video nominal30FPS (actual33/34ms timestamps). The existing conversion is20FPS,210 frames/10.5s per EAF part. Matching50,000us sidecars are in F:/CABadgeBuild/wallpapers/luoxiaohei; old deviceID18 was not rewritten and still uses legacy30 until reimported with metadata. EAF alone cannot recover the original timing.
 

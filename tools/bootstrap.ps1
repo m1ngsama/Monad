@@ -13,4 +13,4 @@ if (-not (Test-Path -LiteralPath $runtime)) {
 & $runtime -m pip install -r (Join-Path $PSScriptRoot 'requirements-dev.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Build dependency installation failed.' }
 Write-Host "Build environment ready: $runtime"
-Write-Host 'LVGL 9.4.0 and the project fonts must be present in firmware-v7/vendor; see docs/BUILD.md.'
+Write-Host 'LVGL 9.4.0 and the project fonts must be present in firmware/vendor; see docs/BUILD.md.'

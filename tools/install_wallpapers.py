@@ -76,7 +76,7 @@ def main():
     parser.add_argument('--port', help='Optional explicit port; detected by USB ID by default')
     parser.add_argument('--select', choices=['sunny', 'ribbons'], help='Select imported artwork instead of restoring current selection')
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[1] / 'firmware-v7/resources/wallpapers'
+    root = Path(__file__).resolve().parents[1] / 'firmware/resources/wallpapers'
     pictures = [(key, (root / name).read_bytes()) for key, name in
                 [('sunny', 'badge_wallpaper.rgb565'), ('ribbons', 'badge_ribbons.rgb565')]]
     if any(len(raw) != 360 * 360 * 2 for _, raw in pictures):

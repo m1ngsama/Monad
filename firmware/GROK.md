@@ -24,10 +24,10 @@
 
 ## 验证
 
-`python -B firmware-v7/ui/generate_grok.py` 验证原始轮廓与状态索引并生成常量表。
+`python -B firmware/ui/generate_grok.py` 验证原始轮廓与状态索引并生成常量表。
 
-`ui/grok_render_test.c` 直接使用生产扫描转换代码，检查 32 配色、25 眼形和 5 个越界偏移的缓冲哨兵；不运行模拟器。编译时使用本地 Zig、`-O2 -DLV_CONF_INCLUDE_SIMPLE -Ifirmware-v7 -Ifirmware-v7/vendor/lvgl-9.4.0`。
+`ui/grok_render_test.c` 直接使用生产扫描转换代码，检查 32 配色、25 眼形和 5 个越界偏移的缓冲哨兵；不运行模拟器。编译时使用本地 Zig、`-O2 -DLV_CONF_INCLUDE_SIMPLE -Ifirmware -Ifirmware/vendor/lvgl-9.4.0`。
 
-`python -B firmware-v7/grok_probe.py` 在 COM3 上检查版本、进入/退出、息屏无重绘、唤醒恢复、PSRAM 回收及图库保持；不会修改电脑 WLAN。实际手指体验、全屏贴边及撕裂由用户实屏验收。LCD 提交计数不是面板扫描频率。
+`python -B firmware/grok_probe.py` 在 COM3 上检查版本、进入/退出、息屏无重绘、唤醒恢复、PSRAM 回收及图库保持；不会修改电脑 WLAN。实际手指体验、全屏贴边及撕裂由用户实屏验收。LCD 提交计数不是面板扫描频率。
 
 发布包为 `outputs/cabadge-v7-grok-full-20260923`。需要回退时仅烧录 `outputs/cabadge-v7-apps-20260923/firmware.bin` 到 0x10000，不擦除壁纸和 NVS。

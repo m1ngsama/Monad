@@ -2,13 +2,13 @@
 
 用户已提供 `reverse/mosaico-b359b358` 恢复材料并授权继续移植，下面 2026-10-11“尚无源码”的调查已成为历史状态。当前是根据恢复函数与直接提取像素资产重建的 ESP32-S3 适配工程，没有取得原作者完整工程。
 
-`firmware-v7` 新增应用第六项TimeTiles：四模式、六闹钟/星期/贪睡、方向切换、六主题、私有NVS检查点和手动/共享SNTP校时。当前开发实板为 `7.9.23-timetiles-fix`，包含大时钟/简化菜单、数字双击六主题轮换、标题/数字区三击代码雨及摇晃飞散场景。仅烧录应用区，固件哈希及启动版本确认。旧版实屏布局、颜色及彩蛋失败反馈保留，本版继续由用户手测，未自动切页或运行实板功能测试。
+`firmware` 新增应用第六项TimeTiles：四模式、六闹钟/星期/贪睡、方向切换、六主题、私有NVS检查点和手动/共享SNTP校时。当前开发实板为 `7.9.23-timetiles-fix`，包含大时钟/简化菜单、数字双击六主题轮换、标题/数字区三击代码雨及摇晃飞散场景。仅烧录应用区，固件哈希及启动版本确认。旧版实屏布局、颜色及彩蛋失败反馈保留，本版继续由用户手测，未自动切页或运行实板功能测试。
 
-详细操作、原函数证据、触摸适配差异、时间校准逻辑、断电限制与待测项统一见 [移植说明](../firmware-v7/TIMETILES.md)。最新烧录和修复证据统一在根主测试记录R104，前版历史为R100～R103；历史固件verification.json保留发布时含义。原恢复文件没有改写。
+详细操作、原函数证据、触摸适配差异、时间校准逻辑、断电限制与待测项统一见 [移植说明](../firmware/TIMETILES.md)。最新烧录和修复证据统一在根主测试记录R104，前版历史为R100～R103；历史固件verification.json保留发布时含义。原恢复文件没有改写。
 
 # 2026-10-11 历史：源码调查与 CABadge 移植评估
 
-调查日期：2026-10-11。目标为已打板 `c7c59dff`、`firmware-v7`；本轮仅调查，未改固件、未烧录、未作实板验收。
+调查日期：2026-10-11。目标为已打板 `c7c59dff`、`firmware`；本轮仅调查，未改固件、未烧录、未作实板验收。
 
 ## 结论
 
@@ -77,11 +77,11 @@ GitHub 仓库/代码搜索另检查了 `TimeTiles`、`esp-mosaico-demo`、`timet
 
 本机核对的接入位置：
 
-- `firmware-v7/ui/apps.c` / `apps.h`：应用创建、打开/关闭、33 ms tick、姿态分发与退出路径；需保留其他应用和原导航行为。
-- `firmware-v7/usb_screen/device/src/motion_service.c`：已有滤波后的 XYZ 与摇动事件，但 `badge_apps_motion` 当前只传 XY。可靠区分竖持/平放需把 Z 或明确的朝向状态一并传给新应用，核对全部调用点及现有姿态检查。
-- `firmware-v7/usb_screen/device/src/wifi_service.c`：已有 8 个网络历史、NVS 保存和自动重连；不另建一套配网逻辑。
-- `firmware-v7/usb_screen/device/src/app_service.c:482`：当前地图请求触发 SNTP，不能作为时钟打开后必然已校准的保证。
-- `firmware-v7/usb_screen/device/src/physical_display.c` / `.h` 及 `ui/ui_transition_compositor.c`：复用显示传输与缓冲生命周期；任何 Direct 绘图必须先取得独占显示权，退出后排空 DMA 并交回 LVGL，避免与壁纸/菜单同时提交。
+- `firmware/ui/apps.c` / `apps.h`：应用创建、打开/关闭、33 ms tick、姿态分发与退出路径；需保留其他应用和原导航行为。
+- `firmware/usb_screen/device/src/motion_service.c`：已有滤波后的 XYZ 与摇动事件，但 `badge_apps_motion` 当前只传 XY。可靠区分竖持/平放需把 Z 或明确的朝向状态一并传给新应用，核对全部调用点及现有姿态检查。
+- `firmware/usb_screen/device/src/wifi_service.c`：已有 8 个网络历史、NVS 保存和自动重连；不另建一套配网逻辑。
+- `firmware/usb_screen/device/src/app_service.c:482`：当前地图请求触发 SNTP，不能作为时钟打开后必然已校准的保证。
+- `firmware/usb_screen/device/src/physical_display.c` / `.h` 及 `ui/ui_transition_compositor.c`：复用显示传输与缓冲生命周期；任何 Direct 绘图必须先取得独占显示权，退出后排空 DMA 并交回 LVGL，避免与壁纸/菜单同时提交。
 
 圆屏内容优先按 360×360 重新布局，把主要按钮与文字放入圆形安全区。圆内最大轴对齐正方形边长约 254 px，可用于检查关键控件是否会被裁切；不把整套 480 布局直接硬缩进该正方形。
 

@@ -7,7 +7,7 @@
 在项目根目录使用：
 
 ```powershell
-python tools/upload_eaf.py firmware-v7/assets/wallpapers/live_test.eaf --port COM3
+python tools/upload_eaf.py firmware/assets/wallpapers/live_test.eaf --port COM3
 ```
 
 其他素材的格式、转换与 timing 要求见 [动态壁纸转换说明](../../../docs/EAF_TIMING.md)。转换工具不随仓库发布，上传工具保留。7.9.15起可用配套 timing metadata 保留原始播放节奏；没有 metadata 的旧 EAF 默认30FPS。

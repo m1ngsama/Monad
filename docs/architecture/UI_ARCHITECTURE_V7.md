@@ -1,6 +1,6 @@
 # CABadge 当前 UI 与转场架构
 
-维护基线：[公开固件版本配置](../../firmware-v7/version.json)。本文描述 `firmware-v7` 的实现和所有权；源码、正式附件与测试附件的对应关系见[项目版本表](../../README.md#版本与资料对应)。结构说明不宣称完整性能或实物交互验收。
+维护基线：[公开固件版本配置](../../firmware/version.json)。本文描述 `firmware` 的实现和所有权；源码、正式附件与测试附件的对应关系见[项目版本表](../../README.md#版本与资料对应)。结构说明不宣称完整性能或实物交互验收。
 
 ## 运行链路
 
@@ -15,13 +15,13 @@ GUI task：真实 LVGL 页面、输入、业务状态、缓存预热
 转场结束：排空 DMA → 交还 LVGL → 恢复真实目标页
 ```
 
-平台为 ESP32-S3R8、8 MiB PSRAM、360×360 RGB565、QSPI 40 MHz；ESP-IDF 6.1.0、LVGL 9.4.0、Adapter 0.7.1。PARTIAL 模式、两个 360×360 PSRAM draw buffer、DRAW_UNIT=1、transaction queue=2。配置依据在 [sdkconfig.defaults](../../firmware-v7/usb_screen/device/sdkconfig.defaults) 与 [组件清单](../../firmware-v7/usb_screen/device/src/idf_component.yml)，发布实际配置同时保存在 Release 调试包。
+平台为 ESP32-S3R8、8 MiB PSRAM、360×360 RGB565、QSPI 40 MHz；ESP-IDF 6.1.0、LVGL 9.4.0、Adapter 0.7.1。PARTIAL 模式、两个 360×360 PSRAM draw buffer、DRAW_UNIT=1、transaction queue=2。配置依据在 [sdkconfig.defaults](../../firmware/usb_screen/device/sdkconfig.defaults) 与 [组件清单](../../firmware/usb_screen/device/src/idf_component.yml)，发布实际配置同时保存在 Release 调试包。
 
 ## 页面职责与导航
 
-展示页包括壁纸与蓝色名片；下拉控制中心、上滑功能面板。功能入口连接壁纸管理、设置和应用。设置/连接相关页面包含显示、设备信息、Wi-Fi、BLE、手机管理。应用包括 Grok、BlueMap、奶蛙矿工、重力小球、FluidBox 和 TimeTiles，操作与适用版本见[应用说明](../../firmware-v7/APPS.md)。
+展示页包括壁纸与蓝色名片；下拉控制中心、上滑功能面板。功能入口连接壁纸管理、设置和应用。设置/连接相关页面包含显示、设备信息、Wi-Fi、BLE、手机管理。应用包括 Grok、BlueMap、奶蛙矿工、重力小球、FluidBox 和 TimeTiles，操作与适用版本见[应用说明](../../firmware/APPS.md)。
 
-[badge_ui.c](../../firmware-v7/ui/badge_ui.c) 中 `badge_ui_create()` 创建对象，`badge_ui_page()` 处理页切换，`navigation_prewarm()` 维护实际导航预热优先级。缓存 page ID 与业务页索引是不同概念，不应直接用同一数值猜测对象。
+[badge_ui.c](../../firmware/ui/badge_ui.c) 中 `badge_ui_create()` 创建对象，`badge_ui_page()` 处理页切换，`navigation_prewarm()` 维护实际导航预热优先级。缓存 page ID 与业务页索引是不同概念，不应直接用同一数值猜测对象。
 
 设置↔连接使用 `(50,28)`、250×272 局部 viewport；`connection_wrap()` / `connection_enter()` / `connection_leave()` 负责内容组织。其他页面按实际 surface 大小注册，不应把这个局部尺寸套给所有转场。
 
@@ -38,7 +38,7 @@ GUI task：真实 LVGL 页面、输入、业务状态、缓存预热
 |app_service.c / map_png.c|BlueMap 网络与解码 worker、结果交接|
 |wallpaper_service.c|上传、持久化、后台缩略图与 GUI 提交|
 
-模块路径及入口见 [板端服务说明](../../firmware-v7/usb_screen/README.md)。业务页面不直接调用 SPI API。
+模块路径及入口见 [板端服务说明](../../firmware/usb_screen/README.md)。业务页面不直接调用 SPI API。
 
 ## 缓存生命周期
 

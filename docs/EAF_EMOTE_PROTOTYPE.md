@@ -6,7 +6,7 @@
 
 ```powershell
 $env:CABADGE_EAF_EMOTE='1'
-powershell -NoProfile -ExecutionPolicy Bypass -File firmware-v7/usb_screen/build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File firmware/usb_screen/build.ps1
 Remove-Item Env:CABADGE_EAF_EMOTE
 ```
 

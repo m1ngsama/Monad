@@ -32,7 +32,7 @@ def check_flash_runtime():
         if not StubFlasher(ESP32S3ROM).text:
             raise RuntimeError('ESP32-S3 stub is empty')
     except (ImportError, OSError, RuntimeError) as exc:
-        raise RuntimeError('烧录环境不完整，请关闭工作台后通过 firmware-v7\\run.cmd 重新打开。\n'
+        raise RuntimeError('烧录环境不完整，请关闭工作台后通过 firmware\\run.cmd 重新打开。\n'
                            f'Python：{sys.executable}\n原因：{exc}') from exc
     return esptool.__version__
 

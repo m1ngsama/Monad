@@ -175,8 +175,8 @@ class ReleaseChecks(unittest.TestCase):
 
     def firmware(self):
         source = self.root / 'source'
-        (source / 'firmware-v7').mkdir(parents=True)
-        (source / 'firmware-v7/version.json').write_text('{"version":"7.9.23-timetiles-fix"}')
+        (source / 'firmware').mkdir(parents=True)
+        (source / 'firmware/version.json').write_text('{"version":"7.9.23-timetiles-fix"}')
         subprocess.run(['git', 'init', '-q', str(source)], check=True)
         subprocess.run(['git', '-C', str(source), 'add', '.'], check=True)
         subprocess.run(['git', '-C', str(source), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture'], check=True)
@@ -187,7 +187,7 @@ class ReleaseChecks(unittest.TestCase):
         for name in ['bootloader.bin', 'partitions.bin', 'firmware.bin', 'firmware.elf']:
             (folder / name).write_bytes(name.encode())
             hashes[name] = digest(name.encode())
-        meta = {'source_commit': commit, 'source_dirty': False, 'firmware_version': '7.9.23-timetiles-fix', 'build_variant': '', 'hashes': hashes, 'hardware_test': 'PENDING', 'source_inputs': {'firmware-v7/version.json': digest((source / 'firmware-v7/version.json').read_bytes())}}
+        meta = {'source_commit': commit, 'source_dirty': False, 'firmware_version': '7.9.23-timetiles-fix', 'build_variant': '', 'hashes': hashes, 'hardware_test': 'PENDING', 'source_inputs': {'firmware/version.json': digest((source / 'firmware/version.json').read_bytes())}}
         (folder / 'verification.json').write_text(json.dumps(meta))
         return folder, source, meta
 
@@ -224,7 +224,7 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_build_inputs_must_match_source_commit(self):
         folder, source, meta = self.firmware()
-        meta['source_inputs']['firmware-v7/version.json'] = '0' * 64
+        meta['source_inputs']['firmware/version.json'] = '0' * 64
         (folder / 'verification.json').write_text(json.dumps(meta))
         with self.assertRaisesRegex(ValueError, 'input'):
             prepare.verify_firmware(folder, source)

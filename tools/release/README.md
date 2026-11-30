@@ -20,12 +20,12 @@ python tools/release/prepare.py enclosure hardware/enclosure/releases/V11_V2_1_2
 从干净的源码提交构建，再验证并打包：
 
 ```powershell
-pwsh -NoProfile -File firmware-v7/usb_screen/build.ps1
+pwsh -NoProfile -File firmware/usb_screen/build.ps1
 python tools/release/prepare.py firmware <构建输出目录> --source-ref HEAD --check
 python tools/release/prepare.py firmware <构建输出目录> --source-ref HEAD --output outputs/releases/CABadge-firmware.zip
 ```
 
-验证要求四份 BIN/ELF 指纹正确，`source_commit` 等于所选源码提交，`source_dirty=false`，工作树干净，版本等于该提交的 `firmware-v7/version.json` 加显式变体后缀。脏源码构建可用于开发验证，但不能经此工具准备正式发布。
+验证要求四份 BIN/ELF 指纹正确，`source_commit` 等于所选源码提交，`source_dirty=false`，工作树干净，版本等于该提交的 `firmware/version.json` 加显式变体后缀。脏源码构建可用于开发验证，但不能经此工具准备正式发布。
 
 发布者为同一源码提交创建新标签，上传对应附件与校验值；不移动历史标签。旧 `v1.3.0-rc.1` 的自动源码 ZIP 与其固件附件不对应，历史例外见[项目版本表](../../README.md#版本与资料对应)。工具不替代工作台的 ESP 镜像、分区、目标板与烧录前检查，也不修改工作台正式默认。
 

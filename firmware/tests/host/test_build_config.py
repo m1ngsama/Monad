@@ -10,7 +10,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from host_support import BUILD_ROOT
-BUILD = ROOT / 'firmware-v7/usb_screen/build.ps1'
+BUILD = ROOT / 'firmware/usb_screen/build.ps1'
 
 class BuildConfiguration(unittest.TestCase):
     def config(self, *args, env=None, ok=True):
@@ -24,7 +24,7 @@ class BuildConfiguration(unittest.TestCase):
 
     def test_default_identity_and_isolated_paths(self):
         cfg = self.config()
-        self.assertEqual(cfg['version'], json.loads((ROOT/'firmware-v7/version.json').read_text())['version'])
+        self.assertEqual(cfg['version'], json.loads((ROOT/'firmware/version.json').read_text())['version'])
         self.assertEqual(cfg['member_name'], 'Egger')
         self.assertEqual(cfg['build_variant'], '')
         self.assertNotEqual(Path(cfg['stage']), Path('F:/CABadgeBuild/staging/usb-screen-v7-idf61'))
@@ -78,7 +78,7 @@ class BuildConfiguration(unittest.TestCase):
 
     def test_no_duplicate_version_and_old_environment(self):
         cmake = (BUILD.parent/'device/CMakeLists.txt').read_text(encoding="utf-8")
-        header = (ROOT/'firmware-v7/ui/badge_ui.h').read_text(encoding='utf-8')
+        header = (ROOT/'firmware/ui/badge_ui.h').read_text(encoding='utf-8')
         build = BUILD.read_text(encoding='utf-8-sig')
         self.assertNotIn('7.9.23', cmake + header + build)
         self.assertIn('cabadge_build.h', header)

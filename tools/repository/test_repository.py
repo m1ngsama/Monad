@@ -22,9 +22,9 @@ class RepositoryChecks(unittest.TestCase):
         self.git('init', '-q')
         for name, text in {
             'tools/repository/check_repository.py': CHECKER.read_text(encoding='utf-8-sig'),
-            'firmware-v7/usb_screen/device/src/CMakeLists.txt':
+            'firmware/usb_screen/device/src/CMakeLists.txt':
                 'idf_component_register(SRCS "main.c" INCLUDE_DIRS ".")',
-            'firmware-v7/usb_screen/device/src/main.c': '/* test fixture */',
+            'firmware/usb_screen/device/src/main.c': '/* test fixture */',
             'hardware/pcb/archive/V1_c7c59dff/JXBadge_V1.kicad_pcb': '(test_fixture)',
             'hardware/fabrication/JXBadge_EVT_20260909_c7c59dff/MANIFEST.json':
                 '{"files": []}',
