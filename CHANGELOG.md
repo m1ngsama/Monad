@@ -10,6 +10,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Member card redrawn as a medallion with rim inscriptions.
 - Wallpaper gallery as a round viewfinder, with a position arc on the bottom rim.
 - Notifications in a band along the bottom rim.
+- Functions panel as a dial: the wallpaper in a round window, with connection, apps and settings on an arc over the lower rim.
 - Iris animation for sleep and wake.
 - Swipe from the left edge to go back on every detail page.
 - Double tap the case while awake to return home.
