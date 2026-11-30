@@ -1,0 +1,43 @@
+name: Bug report
+description: Something on the badge or in the tools does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you see, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the control center
+        2. Drag the brightness knob
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: Shown on Settings → Device info.
+      placeholder: 7.9.23-timetiles-fix-<variant>
+    validations:
+      required: true
+  - type: dropdown
+    id: power
+    attributes:
+      label: Power source
+      options:
+        - USB from a computer
+        - USB charger
+        - Battery only
+  - type: textarea
+    id: log
+    attributes:
+      label: On-board log
+      description: Output of `python tools/badge_monitor.py log`, if the badge is connected.
+      render: text
