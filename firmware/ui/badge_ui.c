@@ -898,7 +898,17 @@ void badge_ui_sleep(bool asleep){
     badge_ui_sleep_now(asleep);
     if(waking&&!s->reduced_motion)iris_run(false);
 }
-void badge_ui_sleep_now(bool asleep){lv_anim_delete(iris,iris_set);iris_closing=false;shown(iris,false);if(asleep){ui_transition_cache_direct_end();direct_external=false;transition_input(false,99);}if(asleep)brightness_preview=-1;if(asleep&&current==8)badge_ui_page(display_index?7:0,false);sleeping=asleep;wallpaper_playback();badge_ui_perf_enable(perf_enabled);shown(sleep_cover,asleep);if(asleep){lv_obj_move_foreground(sleep_cover);shown(toast,false);shown(status,false);}last_tick=lv_tick_get();}
+void badge_ui_sleep_now(bool asleep){
+    lv_anim_delete(iris,iris_set);iris_closing=false;shown(iris,false);
+    if(asleep){
+        ui_transition_cache_direct_end();direct_external=false;transition_input(false,99);
+        brightness_preview=-1;
+        if(current==8)badge_ui_page(display_index?7:0,false);
+    }
+    sleeping=asleep;wallpaper_playback();badge_ui_perf_enable(perf_enabled);shown(sleep_cover,asleep);
+    if(asleep){lv_obj_move_foreground(sleep_cover);shown(toast,false);shown(status,false);}
+    last_tick=lv_tick_get();
+}
 bool badge_ui_is_asleep(void){return sleeping;}
 bool badge_ui_gallery_clean(void){return current==0&&lv_obj_has_flag(status,LV_OBJ_FLAG_HIDDEN);}
 void badge_ui_library(const int *ids,const lv_image_dsc_t *const *thumbs,const char *const *names,int n){

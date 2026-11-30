@@ -457,7 +457,11 @@ static void service_poll(lv_timer_t *timer){
 }
 void app_main(void){
     gpio_set_level(GPIO_NUM_1,0);gpio_set_direction(GPIO_NUM_1,GPIO_MODE_OUTPUT);
-    gpio_set_direction(GPIO_NUM_38,GPIO_MODE_INPUT);gpio_set_pull_mode(GPIO_NUM_38,GPIO_PULLUP_ONLY);esp_rom_delay_us(2000);state.charge_probe_pullup=gpio_get_level(GPIO_NUM_38);gpio_set_pull_mode(GPIO_NUM_38,GPIO_PULLDOWN_ONLY);esp_rom_delay_us(2000);state.charge_probe_pulldown=gpio_get_level(GPIO_NUM_38);gpio_set_pull_mode(GPIO_NUM_38,GPIO_FLOATING);gpio_set_level(GPIO_NUM_38,0);gpio_set_direction(GPIO_NUM_38,GPIO_MODE_INPUT_OUTPUT);
+    /* Probe the CHG_ALLOW load before driving it: an intact R40/Q7 base clamps the pull-up near 1 V. */
+    gpio_set_direction(GPIO_NUM_38,GPIO_MODE_INPUT);
+    gpio_set_pull_mode(GPIO_NUM_38,GPIO_PULLUP_ONLY);esp_rom_delay_us(2000);state.charge_probe_pullup=gpio_get_level(GPIO_NUM_38);
+    gpio_set_pull_mode(GPIO_NUM_38,GPIO_PULLDOWN_ONLY);esp_rom_delay_us(2000);state.charge_probe_pulldown=gpio_get_level(GPIO_NUM_38);
+    gpio_set_pull_mode(GPIO_NUM_38,GPIO_FLOATING);gpio_set_level(GPIO_NUM_38,0);gpio_set_direction(GPIO_NUM_38,GPIO_MODE_INPUT_OUTPUT);
     if(!esp_psram_is_initialized())return;
     if(nvs_flash_init()==ESP_OK&&nvs_open("badge_ui",NVS_READWRITE,&settings)==ESP_OK){
         int32_t value;
