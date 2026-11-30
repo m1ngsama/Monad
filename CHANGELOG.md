@@ -21,6 +21,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - iPhone notifications on the bottom rim: the app name only, or the caller for incoming calls, which stays until the call ends. Common Chinese characters (GB2312 level 1) are included at 18 px for app and contact names.
 - Now Playing app: the paired iPhone's track, artist and player, progress on the rim, and previous, play/pause and next on the lower arc.
 - Remote app: a Bluetooth camera shutter and media keys, as a standard HID consumer control that iPhone and Android accept without an app.
+- Android notifications, calls, now playing and time through [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge), which sees the badge as a Bangle.js. The badge is now named *Espruino CABadge* so Gadgetbridge recognises it.
 - Battery voltage, uptime and abnormal resets on the device page.
 - Bounded battery, temperature and reset log in NVS, with crashes kept separately.
 - `tools/badge_monitor.py` to watch the badge over USB and read the on-board log.

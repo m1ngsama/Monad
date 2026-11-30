@@ -50,7 +50,7 @@ typedef struct {
     char inbound_address[18],outbound_address[18],outbound_name[33];
     uint32_t passkey; /* nonzero while the phone waits for the 6-digit comparison */
     int bonds;
-    bool encrypted,time_synced,notifications,media;
+    bool encrypted,time_synced,notifications,media,android;
     int notices;
     badge_ble_device_t devices[BADGE_BLE_DEVICES];
     badge_heart_rate_t heart_rate;

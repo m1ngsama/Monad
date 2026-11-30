@@ -142,6 +142,7 @@ static bool set_clock(uint64_t ms){
     struct timeval tv={.tv_sec=(time_t)(ms/1000),.tv_usec=(ms%1000)*1000};
     return settimeofday(&tv,NULL)==0;
 }
+int timetiles_zone_minutes(void){return core.timezone_minutes;}
 bool timetiles_set_clock(int64_t local_ms,int zone){
     if(!initialized)return false;
     if(zone>=-720&&zone<=840&&zone!=core.timezone_minutes){core.timezone_minutes=zone;core.revision++;}

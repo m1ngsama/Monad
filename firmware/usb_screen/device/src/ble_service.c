@@ -15,6 +15,7 @@
 #include "ui/ancs.h"
 #include "ui/ams.h"
 #include "ui/apps.h"
+#include "ui/gadgetbridge.h"
 #include "ui/timetiles.h"
 #include <sys/time.h>
 #include "services/gap/ble_svc_gap.h"
@@ -116,6 +117,27 @@ static const struct ble_gatt_chr_def hid_characteristics[]={
     {.uuid=BLE_UUID16_DECLARE(0x2A4D),.access_cb=hid_access,.arg=(void*)3,.flags=BLE_GATT_CHR_F_READ|BLE_GATT_CHR_F_NOTIFY|BLE_GATT_CHR_F_READ_ENC,
      .val_handle=&hid_report_handle,.descriptors=(struct ble_gatt_dsc_def*)hid_report_ref},
     {0}};
+/* Nordic UART Service, as Gadgetbridge's Bangle.js support expects: it writes RX, subscribes to TX. */
+static const ble_uuid128_t nus_uuid=BLE_UUID128_INIT(0x9e,0xca,0xdc,0x24,0x0e,0xe5,0xa9,0xe0,0x93,0xf3,0xa3,0xb5,0x01,0x00,0x40,0x6e);
+static const ble_uuid128_t nus_rx_uuid=BLE_UUID128_INIT(0x9e,0xca,0xdc,0x24,0x0e,0xe5,0xa9,0xe0,0x93,0xf3,0xa3,0xb5,0x02,0x00,0x40,0x6e);
+static const ble_uuid128_t nus_tx_uuid=BLE_UUID128_INIT(0x9e,0xca,0xdc,0x24,0x0e,0xe5,0xa9,0xe0,0x93,0xf3,0xa3,0xb5,0x03,0x00,0x40,0x6e);
+static uint16_t nus_tx_handle;static bool nus_subscribed;
+static gb_lines_t nus_lines;
+static void gadgetbridge_line(const char *line,size_t n);
+static int nus_access(uint16_t conn,uint16_t attr,struct ble_gatt_access_ctxt *ctx,void *arg){
+    (void)attr;(void)arg;
+    if(conn!=incoming||ctx->op!=BLE_GATT_ACCESS_OP_WRITE_CHR)return BLE_ATT_ERR_WRITE_NOT_PERMITTED;
+    for(struct os_mbuf *om=ctx->om;om;om=SLIST_NEXT(om,om_next)){
+        const uint8_t *p=om->om_data;size_t n=om->om_len,len;const char *line;
+        while((line=gb_feed(&nus_lines,&p,&n,&len)))gadgetbridge_line(line,len);
+    }
+    return 0;
+}
+static const struct ble_gatt_chr_def nus_characteristics[]={
+    /* Encrypted only: an unpaired phone must not be able to put text on the badge. */
+    {.uuid=&nus_rx_uuid.u,.access_cb=nus_access,.flags=BLE_GATT_CHR_F_WRITE|BLE_GATT_CHR_F_WRITE_NO_RSP|BLE_GATT_CHR_F_WRITE_ENC},
+    {.uuid=&nus_tx_uuid.u,.access_cb=nus_access,.flags=BLE_GATT_CHR_F_NOTIFY|BLE_GATT_CHR_F_READ_ENC,.val_handle=&nus_tx_handle},
+    {0}};
 static const struct ble_gatt_chr_def characteristics[]={
     {.uuid=&status_uuid.u,.access_cb=gatt_access,.arg=(void*)1,.flags=BLE_GATT_CHR_F_READ|BLE_GATT_CHR_F_NOTIFY,.val_handle=&status_value},
     {.uuid=&control_uuid.u,.access_cb=gatt_access,.arg=(void*)2,.flags=BLE_GATT_CHR_F_WRITE},
@@ -123,7 +145,8 @@ static const struct ble_gatt_chr_def characteristics[]={
 };
 static const struct ble_gatt_svc_def services[]={
     {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=&service_uuid.u,.characteristics=characteristics},
-    {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=BLE_UUID16_DECLARE(0x1812),.characteristics=hid_characteristics},{0}
+    {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=BLE_UUID16_DECLARE(0x1812),.characteristics=hid_characteristics},
+    {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=&nus_uuid.u,.characteristics=nus_characteristics},{0}
 };
 static void notify_status(struct ble_npl_event *event){
     (void)event;uint8_t data[MG_STATUS_BYTES];
@@ -264,14 +287,16 @@ static void hr_reconnect(struct ble_npl_event *event){
 static void advertise(void){
     if(!synchronized||!info.enabled||incoming!=BLE_HS_CONN_HANDLE_NONE)return;
     if(ble_gap_adv_active()){info.advertising=true;return;}
-    const char *name="CABadge";
+    /* 31-byte scan response: a shortened "Espruino" name plus the NUS UUID; the full GAP name is read on connect. */
+    const char *name="Espruino";
     /* iOS Settings lists only accessories it recognises; the HID service and appearance qualify. */
     static const ble_uuid16_t hid=BLE_UUID16_INIT(0x1812);
     struct ble_hs_adv_fields fields={.flags=BLE_HS_ADV_F_DISC_GEN|BLE_HS_ADV_F_BREDR_UNSUP,
         .uuids16=&hid,.num_uuids16=1,.uuids16_is_complete=0,.appearance=0x03C0,.appearance_is_present=1,
         .sol_uuids128=&ancs_uuid,.sol_num_uuids128=1};
-    struct ble_hs_adv_fields response={.name=(const uint8_t*)name,.name_len=strlen(name),.name_is_complete=1,
-        .uuids128=(ble_uuid128_t*)&service_uuid,.num_uuids128=1,.uuids128_is_complete=1};
+    /* Gadgetbridge matches the NUS UUID plus a name starting "Espruino". */
+    struct ble_hs_adv_fields response={.name=(const uint8_t*)name,.name_len=strlen(name),.name_is_complete=0,
+        .uuids128=(ble_uuid128_t*)&nus_uuid,.num_uuids128=1,.uuids128_is_complete=0};
     struct ble_gap_adv_params params={.conn_mode=BLE_GAP_CONN_MODE_UND,.disc_mode=BLE_GAP_DISC_MODE_GEN};
     int rc=ble_gap_adv_set_fields(&fields);
     if(!rc)rc=ble_gap_adv_rsp_set_fields(&response);
@@ -422,6 +447,43 @@ static void ancs_begin(uint16_t conn){
     memset(&ancs,0,sizeof(ancs));
     ble_gattc_disc_svc_by_uuid(conn,&ancs_uuid.u,ancs_service,NULL);
 }
+/* Android through Gadgetbridge: same alerts, time and now-playing paths as the iPhone services. */
+static uint32_t gb_call;
+static void nus_send(const char *text){
+    if(!nus_subscribed||incoming==BLE_HS_CONN_HANDLE_NONE)return;
+    struct os_mbuf *om=ble_hs_mbuf_from_flat(text,strlen(text));if(om)ble_gatts_notify_custom(incoming,nus_tx_handle,om);
+}
+static void gadgetbridge_line(const char *line,size_t n){
+    gb_message_t m;if(!gb_parse(line,n,&m))return;
+    char text[96];
+    if(m.type==GB_NOTIFY){
+        info.notices++;info.android=true;
+        snprintf(text,sizeof(text),"%s · 新通知",*m.src?m.src:"Android");post_alert(text,0,false,false);
+    }else if(m.type==GB_CALL){
+        info.android=true;
+        if(!strcmp(m.cmd,"incoming")){gb_call++;snprintf(text,sizeof(text),"来电 · %s",*m.name?m.name:"未知号码");post_alert(text,gb_call|0x80000000u,true,false);}
+        else post_alert("",gb_call|0x80000000u,true,true);
+    }else if(m.type==GB_TIME){
+        info.android=true;
+        /* setTime is UTC; without a zone the badge keeps its own and converts with it. */
+        int zone=m.has_zone?m.zone_minutes:timetiles_zone_minutes();
+        portENTER_CRITICAL(&hr_guard);
+        cts_pending=(typeof(cts_pending)){.local_ms=(m.unix_s+zone*60LL)*1000,.at_us=esp_timer_get_time(),.zone=m.has_zone?zone:INT_MIN,.fresh=true};
+        portEXIT_CRITICAL(&hr_guard);
+        /* A notification over 20 bytes tells Gadgetbridge it may use the larger MTU. */
+        nus_send("{\"t\":\"ver\",\"fw\":\"" UI_VERSION "\",\"hw\":\"CABadge\"}\r\n");
+    }else if(m.type==GB_MUSIC_INFO||m.type==GB_MUSIC_STATE){
+        info.android=true;
+        portENTER_CRITICAL(&now_guard);
+        if(m.type==GB_MUSIC_INFO){
+            snprintf(now_playing.title,sizeof(now_playing.title),"%s",m.track);snprintf(now_playing.artist,sizeof(now_playing.artist),"%s",m.artist);
+            snprintf(now_playing.player,sizeof(now_playing.player),"Android");now_playing.duration=m.dur;
+        }else {now_playing.state=!strcmp(m.state,"play")?1:0;now_playing.rate=1;now_playing.elapsed=m.position;}
+        now_playing.revision++;now_at=esp_timer_get_time();
+        portEXIT_CRITICAL(&now_guard);
+    }
+    publish();
+}
 static void count_bonds(void){int n=0;ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC,&n);info.bonds=n;}
 static int cts_time(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
     (void)conn;(void)arg;uint8_t data[10];uint16_t n=0;int64_t local;
@@ -450,6 +512,7 @@ static int gap_event(struct ble_gap_event *event,void *arg){
     switch(event->type){
     case BLE_GAP_EVENT_SUBSCRIBE:
         if(event->subscribe.conn_handle==incoming&&event->subscribe.attr_handle==status_value)subscribed=event->subscribe.cur_notify;
+        if(event->subscribe.conn_handle==incoming&&event->subscribe.attr_handle==nus_tx_handle)nus_subscribed=event->subscribe.cur_notify;
         return 0;
     case BLE_GAP_EVENT_DISC:
         remember_device(&event->disc);return 0;
@@ -482,7 +545,7 @@ static int gap_event(struct ble_gap_event *event,void *arg){
     case BLE_GAP_EVENT_DISCONNECT:
         management_ble_disconnect(event->disconnect.conn.conn_handle);
         if(event->disconnect.conn.conn_handle==incoming)subscribed=false;
-        if(event->disconnect.conn.conn_handle==incoming){incoming=BLE_HS_CONN_HANDLE_NONE;info.inbound_address[0]=0;info.encrypted=info.time_synced=info.notifications=info.media=false;memset(&ancs,0,sizeof(ancs));memset(&ams,0,sizeof(ams));
+        if(event->disconnect.conn.conn_handle==incoming){incoming=BLE_HS_CONN_HANDLE_NONE;info.inbound_address[0]=0;info.encrypted=info.time_synced=info.notifications=info.media=info.android=nus_subscribed=false;nus_lines.used=0;memset(&ancs,0,sizeof(ancs));memset(&ams,0,sizeof(ams));
             portENTER_CRITICAL(&now_guard);now_playing=(ams_now_t){.state=-1,.revision=now_playing.revision+1};portEXIT_CRITICAL(&now_guard);post_alert("",0,true,true);}
         if(event->disconnect.conn.conn_handle==pairing_conn){pairing_conn=BLE_HS_CONN_HANDLE_NONE;info.passkey=0;}
         if(event->disconnect.conn.conn_handle==outgoing){
@@ -569,6 +632,10 @@ static void apply_control(struct ble_npl_event *event){
         }else if(command.kind==MEDIA){
             uint8_t op=command.device.address[0];
             if(incoming!=BLE_HS_CONN_HANDLE_NONE&&ams.remote)rc=ble_gattc_write_flat(incoming,ams.remote,&op,1,NULL,NULL);
+            else if(nus_subscribed){
+                static const char *const names[]={"play","pause","playpause","next","previous","volumeup","volumedown"};
+                char line[48];snprintf(line,sizeof(line),"{\"t\":\"music\",\"n\":\"%s\"}\r\n",names[op<7?op:2]);nus_send(line);
+            }
         }else if(command.kind==KEY){
             /* Press then release; the host sees one key stroke. */
             if(incoming!=BLE_HS_CONN_HANDLE_NONE&&info.encrypted)for(int i=0;i<2;i++){
@@ -648,7 +715,7 @@ void ble_service_init(badge_state_t *value){
     if(rc){info.enabled=false;info.error=rc;observed=info;badge_ui_ble_update(&info);return;}
     ble_svc_gap_init();ble_svc_gatt_init();
     ble_svc_gap_device_appearance_set(0x03C0);
-    if(ble_svc_gap_device_name_set("CABadge")!=0||ble_gatts_count_cfg(services)||ble_gatts_add_svcs(services)){
+    if(ble_svc_gap_device_name_set("Espruino CABadge")!=0||ble_gatts_count_cfg(services)||ble_gatts_add_svcs(services)){
         nimble_port_deinit();info.error=BLE_HS_EUNKNOWN;badge_ui_ble_update(&info);return;
     }
     ble_npl_event_init(&control,apply_control,NULL);
@@ -711,7 +778,8 @@ bool ble_service_now_playing(ams_now_t *out,float *position){
 }
 static bool media_now(badge_media_t *out){
     ams_now_t n;float position;bool any=ble_service_now_playing(&n,&position);
-    *out=(badge_media_t){.position=position,.duration=n.duration,.playing=n.state==1,.linked=observed.media,.revision=n.revision*2+observed.media};
+    bool linked=observed.media||observed.android;
+    *out=(badge_media_t){.position=position,.duration=n.duration,.playing=n.state==1,.linked=linked,.revision=n.revision*2+linked};
     snprintf(out->player,sizeof(out->player),"%s",n.player);snprintf(out->artist,sizeof(out->artist),"%s",n.artist);snprintf(out->title,sizeof(out->title),"%s",n.title);
     return any;
 }
