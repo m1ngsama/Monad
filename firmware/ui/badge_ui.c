@@ -485,6 +485,11 @@ void badge_ui_notice(const char *m){if(!toast)return;
     int span=(int)(size.x*57.29578f/TOAST_R)+16;if(span>120)span=120;
     lv_arc_set_bg_angles(toast_band,90-span/2,90+span/2);
     shown(toast,true);lv_obj_move_foreground(toast);toast_until=lv_tick_get()+2200;wallpaper_playback();}
+void badge_ui_alert(const char *m,unsigned ms){
+    if(!toast)return;
+    if(!ms){if(toast_until){toast_until=0;shown(toast,false);}return;}
+    badge_ui_notice(m);toast_until=lv_tick_get()+ms;
+}
 static void commit_gallery(int to){
     applied_until=0;int direction=to>selection?1:to<selection?-1:0;
     if(!direction)return;

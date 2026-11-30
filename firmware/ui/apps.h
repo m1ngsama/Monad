@@ -12,7 +12,13 @@ void badge_apps_open(void);
 void badge_apps_hide(void);
 void badge_apps_bind(bool (*map)(const map_view_t*),void (*save)(uint64_t,int));
 void badge_apps_saved(uint64_t dex,int best);
-void badge_apps_launch(int app); /* 0 list, 1 map, 2 playable miner, 3 Grok, 4 gravity ball, 5 FluidBox, 6 TimeTiles */
+void badge_apps_launch(int app); /* 0 list, 1 map, 2 playable miner, 3 Grok, 4 gravity ball, 5 FluidBox, 6 TimeTiles, 7 Now Playing, 8 Remote */
+typedef struct {char player[32],artist[64],title[64];float position,duration;bool playing,linked;uint32_t revision;} badge_media_t;
+/* Bound by the BLE service; NULL in builds without it. */
+extern bool (*badge_media_now)(badge_media_t *out);
+extern void (*badge_media_command)(int command);
+/* HID remote: 1 shutter (Volume Up), 2 play/pause, 3 next, 4 previous, 5 Volume Down. */
+extern void (*badge_remote_key)(int key);
 bool badge_apps_clock_sync(void); /* Shared nonblocking SNTP start; GUI or existing map worker. */
 void badge_apps_motion(float x,float y,bool shake,bool available);
 void badge_apps_status(int *page,int *loading,int *error,int *tiles,int *players);

@@ -104,6 +104,7 @@ static void make_snapshot(void){
     boolean(b,"enabled",ble.enabled);boolean(b,"advertising",ble.advertising);boolean(b,"scanning",ble.scanning);boolean(b,"connecting",ble.connecting);
     string(b,"incoming",ble.inbound?ble.inbound_address:"");string(b,"outgoing",ble.outbound?ble.outbound_address:"");number(b,"error",ble.error);
     number(b,"bonds",ble.bonds);boolean(b,"encrypted",ble.encrypted);boolean(b,"pairing",ble.passkey!=0);boolean(b,"time_synced",ble.time_synced);
+    boolean(b,"notifications",ble.notifications);boolean(b,"media",ble.media);boolean(b,"android",ble.android);number(b,"notices",ble.notices);
     cJSON *devices=cJSON_AddArrayToObject(b,"devices");
     for(int i=0;i<ble.count;i++){
         badge_ble_device_t *d=&ble.devices[i];cJSON *item=cJSON_CreateObject();char addr[13];

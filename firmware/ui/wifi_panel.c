@@ -292,7 +292,7 @@ static void ble_render(void){
     bool busy=!ble_info.enabled||ble_info.scanning||ble_info.connecting;
     if(busy)lv_obj_add_state(ble_scan_button,LV_STATE_DISABLED);else lv_obj_remove_state(ble_scan_button,LV_STATE_DISABLED);
     cached_text(lv_obj_get_child(ble_scan_button,0),ble_info.scanning?"扫描中…":"扫描附近设备");
-    const char *status=ble_info.error?"操作失败，请重试或重启蓝牙":!ble_info.enabled?"蓝牙已关闭":ble_info.connecting?"正在连接设备…":ble_info.scanning?"正在扫描附近 BLE 设备…":ble_info.advertising?"手机可发现 CABadge":ble_info.inbound?"对方已连接本机":"蓝牙已打开";
+    const char *status=ble_info.error?"操作失败，请重试或重启蓝牙":!ble_info.enabled?"蓝牙已关闭":ble_info.connecting?"正在连接设备…":ble_info.scanning?"正在扫描附近 BLE 设备…":ble_info.advertising?"手机可发现 Espruino CABadge":ble_info.inbound?"对方已连接本机":"蓝牙已打开";
     badge_ui_ble_message(status);
     lv_obj_clean(ble_list);hr_status=hr_bpm=hr_detail=NULL;int y=0;
     if(ble_info.enabled){
@@ -305,14 +305,14 @@ static void ble_render(void){
             hr_bpm=label(row,"",10,47,236,&font24,UI_ACCENT);
             hr_detail=label(row,"",10,82,236,&font14,UI_MUTED);
         }
-        label(ble_list,"本机 · CABadge",10,y,236,&font18,UI_TEXT);y+=30;
+        label(ble_list,"本机 · Espruino CABadge",10,y,236,&font18,UI_TEXT);y+=30;
         label(ble_list,"连接到本机的设备",10,y,236,&font14,UI_MUTED);y+=26;
         if(ble_info.inbound){
             lv_obj_t *row=button(ble_list,ble_info.inbound_address,0,y,256,44,NULL);
             lv_obj_set_style_bg_color(row,lv_color_hex(UI_SELECTED),0);
             lv_obj_add_event_cb(row,ble_disconnect,LV_EVENT_CLICKED,(void*)0);y+=50;
             label(ble_list,ble_info.time_synced?"已配对 · 时间已同步 · 点按断开":ble_info.encrypted?"已配对 · 点按断开":"已连接 · 点按断开",10,y,236,&font14,UI_MUTED);y+=26;
-        }else {label(ble_list,ble_info.bonds?"等待已配对的手机回连":"在 iPhone 设置的蓝牙中点按 CABadge",10,y,236,&font14,UI_MUTED);y+=30;}
+        }else {label(ble_list,ble_info.bonds?"等待已配对的手机回连":"在手机蓝牙设置中点按 Espruino CABadge",10,y,236,&font14,UI_MUTED);y+=30;}
         if(ble_info.bonds){
             char text[40];snprintf(text,sizeof(text),"忘记 %d 台已配对设备",ble_info.bonds);
             button(ble_list,text,0,y,256,44,ble_forget);y+=52;

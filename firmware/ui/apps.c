@@ -14,7 +14,7 @@ extern void badge_panel_cancel(lv_obj_t*);
 #include <stdio.h>
 #include <string.h>
 
-enum { APP_LIST,APP_MAP,APP_MENU,APP_GAME,APP_DEX,APP_GROK,APP_GRAVITY,APP_FLUIDBOX,APP_TIMETILES };
+enum { APP_LIST,APP_MAP,APP_MENU,APP_GAME,APP_DEX,APP_GROK,APP_GRAVITY,APP_FLUIDBOX,APP_TIMETILES,APP_MUSIC,APP_REMOTE };
 static lv_obj_t *panel,*parent,*map_image,*map_note,*map_position,*players[12];
 static lv_obj_t *score_label,*time_label,*game_items[32],*chain,*hook,*actor,*overlay,*overlay_title,*overlay_button;
 static lv_point_precise_t rope[2];
@@ -106,15 +106,64 @@ static void show_timetiles(void){
     clear_panel(APP_TIMETILES);
     if(!timetiles_open(panel,show_list)){heading("TimeTiles");label(panel,"Out of memory",80,150,200,&font18,UI_TEXT);}
 }
-static void choose(lv_event_t *e){int id=(int)(intptr_t)lv_event_get_user_data(e);if(id==0)show_map();else if(id==1)show_menu();else if(id==2)show_grok();else if(id==3)show_gravity();else if(id==4)show_fluidbox();else show_timetiles();}
+/* Now Playing: progress on the rim, title and artist in the centre, controls on the lower arc. */
+static lv_obj_t *music_rim,*music_title,*music_artist,*music_note,*music_toggle;
+static uint32_t music_revision;
+static void music_command(lv_event_t *e){if(badge_media_command)badge_media_command((int)(intptr_t)lv_event_get_user_data(e));}
+static void show_music(void){
+    clear_panel(APP_MUSIC);heading("正在播放");
+    music_rim=lv_arc_create(panel);lv_obj_set_pos(music_rim,8,8);lv_obj_set_size(music_rim,344,344);
+    lv_arc_set_rotation(music_rim,270);lv_arc_set_bg_angles(music_rim,0,360);lv_arc_set_range(music_rim,0,1000);
+    lv_obj_remove_flag(music_rim,LV_OBJ_FLAG_CLICKABLE);lv_obj_set_style_opa(music_rim,0,LV_PART_KNOB);
+    for(int part=0;part<2;part++){lv_style_selector_t sel=part?LV_PART_INDICATOR:LV_PART_MAIN;
+        lv_obj_set_style_arc_width(music_rim,5,sel);lv_obj_set_style_arc_rounded(music_rim,part,sel);
+        lv_obj_set_style_arc_color(music_rim,lv_color_hex(part?UI_ACCENT:UI_LINE),sel);}
+    /* Track and player names are arbitrary text: only font18 carries the common-hanzi fallback. */
+    music_title=label(panel,"",50,130,260,&font18,UI_TEXT);
+    music_artist=label(panel,"",60,160,240,&font18,UI_MUTED);
+    music_note=label(panel,"",60,192,240,&font18,UI_MUTED);
+    static const char *const keys[]={"‹‹","播放","››"};static const int ops[]={4,2,3};
+    for(int i=0;i<3;i++){
+        float a=(120-30*i)/57.29578f;int cx=180+(int)lroundf(112*cosf(a)),cy=180+(int)lroundf(112*sinf(a));
+        lv_obj_t *o=button(panel,keys[i],cx-30,cy-30,60,60,music_command,ops[i]);lv_obj_set_style_radius(o,LV_RADIUS_CIRCLE,0);
+        if(i==1){music_toggle=lv_obj_get_child(o,0);lv_obj_set_style_bg_color(o,lv_color_hex(UI_ACCENT),0);lv_obj_set_style_text_color(music_toggle,lv_color_white(),0);}
+    }
+    music_revision=UINT32_MAX;
+}
+static void music_frame(void){
+    if(!badge_media_now)return;
+    badge_media_t m;bool any=badge_media_now(&m);
+    lv_arc_set_value(music_rim,m.duration>0?(int)(m.position*1000/m.duration):0);
+    if(m.revision==music_revision)return;
+    music_revision=m.revision;
+    lv_label_set_text(music_title,any&&*m.title?m.title:"没有播放");
+    lv_label_set_text(music_artist,any?m.artist:"");
+    lv_label_set_text(music_note,!m.linked?"请先连接 iPhone":*m.player?m.player:"");
+    lv_label_set_text(music_toggle,m.playing?"暂停":"播放");
+}
+bool (*badge_media_now)(badge_media_t *out);
+void (*badge_media_command)(int command);
+void (*badge_remote_key)(int key);
+/* Remote: the shutter is the hero disc, media keys sit on the lower arc like the functions dial. */
+static void remote_key(lv_event_t *e){if(badge_remote_key)badge_remote_key((int)(intptr_t)lv_event_get_user_data(e));}
+static void show_remote(void){
+    clear_panel(APP_REMOTE);heading("遥控器");
+    lv_obj_t *ring=box(panel,180-74,150-74,148,148,UI_BG,LV_RADIUS_CIRCLE);
+    lv_obj_set_style_border_width(ring,3,0);lv_obj_set_style_border_color(ring,lv_color_hex(UI_ACCENT),0);
+    lv_obj_t *shutter=button(panel,"拍照",180-62,150-62,124,124,remote_key,1);lv_obj_set_style_radius(shutter,LV_RADIUS_CIRCLE,0);
+    lv_obj_set_style_bg_color(shutter,lv_color_hex(UI_ACCENT),0);lv_obj_set_style_text_color(lv_obj_get_child(shutter,0),lv_color_white(),0);
+    static const char *const keys[]={"‹‹","播放","››"};static const int ops[]={4,2,3};
+    for(int i=0;i<3;i++){
+        float a=(130-40*i)/57.29578f;int cx=180+(int)lroundf(118*cosf(a)),cy=180+(int)lroundf(118*sinf(a));
+        lv_obj_t *o=button(panel,keys[i],cx-28,cy-28,56,56,remote_key,ops[i]);lv_obj_set_style_radius(o,LV_RADIUS_CIRCLE,0);
+    }
+}
+static void choose(lv_event_t *e){int id=(int)(intptr_t)lv_event_get_user_data(e);if(id==0)show_map();else if(id==1)show_menu();else if(id==2)show_grok();else if(id==3)show_gravity();else if(id==4)show_fluidbox();else if(id==5)show_timetiles();else if(id==6)show_music();else show_remote();}
 static void show_list(void){
     clear_panel(APP_LIST);heading("应用");
-    button(panel,"MC 实时地图",60,77,240,36,choose,0);
-    button(panel,"奶蛙矿工",60,117,240,36,choose,1);
-    button(panel,"Grok",60,157,240,36,choose,2);
-    button(panel,"重力小球",60,197,240,36,choose,3);
-    button(panel,"FluidBox",60,237,240,36,choose,4);
-    button(panel,"TimeTiles",60,277,240,36,choose,5);
+    static const char *const names[]={"MC 实时地图","奶蛙矿工","Grok","重力小球","FluidBox","TimeTiles","正在播放","遥控器"};
+    /* Two columns of four: every button stays inside the circle's chord at its row. */
+    for(int i=0;i<8;i++){int row=i%4,y=86+row*50,w=row==0||row==3?104:120,x=i<4?180-6-w:186;button(panel,names[i],x,y,w,42,choose,i);}
     ui_transition_cache_request(panel);
 }
 static void request_view(void){
@@ -277,12 +326,14 @@ static void game_frame(float dt){
         }
     }
 }
+static uint32_t music_at;
 static void tick(lv_timer_t *timer){
     (void)timer;uint32_t now=lv_tick_get(),elapsed=now-previous_tick;previous_tick=now;
     fluidbox_tick(visible&&screen==APP_FLUIDBOX&&!badge_ui_is_asleep());
     timetiles_poll(visible&&screen==APP_TIMETILES&&!badge_ui_is_asleep());
     if(!visible||badge_ui_is_asleep())return;
     if(screen==APP_GROK)grok_tick(now);
+    if(screen==APP_MUSIC&&now-music_at>=250){music_at=now;music_frame();}
     if(screen==APP_GRAVITY){
         bool available=motion_available&&now-motion_at<250;
         if(available)gravity_ball_step(&gravity_game,tilt_x-zero_x,tilt_y-zero_y,elapsed/1000.f);
@@ -313,7 +364,7 @@ void badge_apps_hide(void){
 }
 void badge_apps_bind(bool (*map)(const map_view_t*),void (*persist)(uint64_t,int)){request_map=map;save_game=persist;}
 void badge_apps_saved(uint64_t dex,int best){game.dex=dex;game.best=best;}
-void badge_apps_launch(int app){badge_apps_open();if(app==6)show_timetiles();if(app==5)show_fluidbox();if(app==4)show_gravity();if(app==3)show_grok();if(app==1)show_map();if(app==2){miner_start(&game,1,0,lv_tick_get());show_game();}}
+void badge_apps_launch(int app){badge_apps_open();if(app==8)show_remote();if(app==7)show_music();if(app==6)show_timetiles();if(app==5)show_fluidbox();if(app==4)show_gravity();if(app==3)show_grok();if(app==1)show_map();if(app==2){miner_start(&game,1,0,lv_tick_get());show_game();}}
 void badge_apps_motion(float x,float y,bool shake,bool available){
     tilt_x=x;tilt_y=y;motion_available=available;motion_at=lv_tick_get();
     grok_motion(x,y,visible&&screen==APP_GROK&&!badge_ui_is_asleep()&&shake,available);
