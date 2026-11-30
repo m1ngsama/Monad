@@ -39,14 +39,14 @@ Monad 是 [CABadge 计协电子吧唧](https://github.com/nbtca/CABadge)的个�
 - [`tools/badge_monitor.py`](tools/badge_monitor.py) 可以持续监测板子状态，也能读出这份日志。
 - 控制中心如实显示充电状态。这块板开机时无法充电，界面会显示“USB 供电”；关机后插着 USB 才会充电。
 
-每一项改动的实板测量、失败的尝试与边界都记录在[首板测试记录](首板测试记录.md)。
+每一项改动的实板测量、失败的尝试与边界都记录在[首板测试记录](docs/records/board-test-record.md)。
 
 ## 使用
 
-这是源码仓库，没有发布固件包。先按[构建说明](docs/BUILD.md)安装工具链，再编译个人变体：
+这是源码仓库，没有发布固件包。先按[构建说明](docs/guide/build.md)安装工具链，再编译个人变体：
 
 ```sh
-pwsh -NoProfile -File firmware-v7/usb_screen/build.ps1 -BuildVariant <名字> -MemberName <名片上的名字>
+pwsh -NoProfile -File firmware/usb_screen/build.ps1 -BuildVariant <名字> -MemberName <名片上的名字>
 ```
 
 只需写入应用分区 `0x10000`，NVS 设置与壁纸分区保持不动：
@@ -67,13 +67,13 @@ Monad 与上游共用硬件，固件源码在此单独演进。
 
 | 资料 | 来源 |
 | --- | --- |
-| 固件源码 | 本仓库 `main`，基于上游 [7.9.23-timetiles-fix](firmware-v7/version.json) |
+| 固件源码 | 本仓库 `main`，基于上游 [7.9.23-timetiles-fix](firmware/version.json) |
 | 上游正式与测试固件 | [CABadge Releases](https://github.com/nbtca/CABadge/releases) |
 | 当前 PCB | [V2.1 GEK100 / 星火计划](hardware/pcb/current/README.md) |
 | 配套外壳 | [V11 一体杯壳 + V11_Button_R2](hardware/enclosure/releases/V11_V2_1_20261020/README.md) |
 | 历史硬件 | [V1 首板 c7c59dff](hardware/pcb/archive/V1_c7c59dff/README.md) |
 
-复刻硬件、焊接与装配请参照[复刻与安装](docs/REPRODUCE.md)，那部分完全沿用上游。
+复刻硬件、焊接与装配请参照[复刻与安装](docs/guide/reproduce.md)，那部分完全沿用上游。
 
 ## 与上游的关系
 
@@ -83,12 +83,12 @@ Monad 是 [nbtca/CABadge](https://github.com/nbtca/CABadge) 的分支，定期�
 
 | 目录 | 内容 |
 | --- | --- |
-| `firmware-v7/` | 固件、UI、协议与宿主检查 |
+| `firmware/` | 固件、UI、协议与宿主检查 |
 | `hardware/` | PCB 工程、V1 归档、BOM、制造包与外壳（沿用上游） |
 | `tools/` | 环境安装、烧录、监测、仓库检查与发布工具 |
 | `docs/` | 构建、架构、复刻及已知问题 |
 
-[完整文档索引](docs/INDEX.md) · [已知问题](docs/KNOWN_ISSUES.md) · [第三方来源与许可](docs/THIRD_PARTY.md)
+[完整文档索引](docs/INDEX.md) · [已知问题](docs/known-issues.md) · [第三方来源与许可](docs/third-party.md)
 
 ## 致谢
 
@@ -96,4 +96,4 @@ CABadge 由计算机协会成员共同设计，原作者为 [Egger0](https://git
 
 ## 许可
 
-沿用上游的 [MIT License](LICENSE)。第三方字体、库、模型和素材遵循各自许可；字体许可见 [FONT-LICENSE.txt](firmware-v7/ui/FONT-LICENSE.txt)。
+沿用上游的 [MIT License](LICENSE)。第三方字体、库、模型和素材遵循各自许可；字体许可见 [FONT-LICENSE.txt](firmware/ui/FONT-LICENSE.txt)。

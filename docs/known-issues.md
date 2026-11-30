@@ -6,6 +6,6 @@
 - 手机管理使用无访问码的开放热点，适合在可信近距离环境开启。
 - BlueMap 依赖远端地图服务器。
 - 当前版本支持通过 USB 或局域网 HTTP 传图。OTA 和 BLE 传图尚未提供。
-- 第三方游戏素材的授权范围见[第三方来源](THIRD_PARTY.md)。
+- 第三方游戏素材的授权范围见[第三方来源](third-party.md)。
 
-实测方法、结果及历史失败见[首板测试记录](../首板测试记录.md)。待测清单见[实板复测跟踪](https://github.com/nbtca/CABadge/issues/10)。
+实测方法、结果及历史失败见[首板测试记录](records/board-test-record.md)。待测清单见[实板复测跟踪](https://github.com/nbtca/CABadge/issues/10)。

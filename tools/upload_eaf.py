@@ -13,7 +13,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     raw = args.file.read_bytes()
     if not 24 <= len(raw) <= 3145728 or raw[:4] != b'\x89EAF':
-        raise ValueError('Expected an EAF file <=3 MiB; see docs/EAF_TIMING.md')
+        raise ValueError('Expected an EAF file <=3 MiB; see docs/design/eaf-timing.md')
     sidecar = args.file.with_suffix(args.file.suffix + '.timing')
     timing = sidecar.read_bytes() if sidecar.exists() else b''
     info = read(timing, raw) if timing else {'mode': 'LEGACY', 'crc': 0}

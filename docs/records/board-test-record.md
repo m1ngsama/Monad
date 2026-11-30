@@ -1,4 +1,4 @@
-> **历史索引（2026-09-24）：当时正式发布 v1.1.0 对应 7.9.2-memory，开发实板已烧录 7.9.7-maplod。** BlueMap LOD2/3 大图修复与一次实板检查见 R70，正式发布归档见 R64；[当前固件](firmware/README.md)、[安装说明](docs/RELEASE-v1.1.0.md)。下面的 R39/R38 等摘要均为历史阶段。单次实板检查不代表长期稳定或完整目视验收。
+> **历史索引（2026-09-24）：当时正式发布 v1.1.0 对应 7.9.2-memory，开发实板已烧录 7.9.7-maplod。** BlueMap LOD2/3 大图修复与一次实板检查见 R70，正式发布归档见 R64；[当前固件](../../firmware/README.md)、[安装说明](../releases/v1.1.0.md)。下面的 R39/R38 等摘要均为历史阶段。单次实板检查不代表长期稳定或完整目视验收。
 
 > 2026-09-23 R39：直接迁移ESP-IDF 6.1的7.4.0候选已编译/烧录，但用户反馈仅背光、无图像，F11显示失败。已回退7.3.10-mem（IDF5.5.0），用户确认图像恢复；工作台仍默认7.3.10。正在排查6.1的SPI兼容性，不能把MCU提交计数当作实屏通过。
 
@@ -20,7 +20,7 @@
 
 ## 2026-10-29 V11 装配方式补充
 
-用户确认本次外壳实际装配使用 Cup 和 Button 两个打印件。打印清单、原生装配、STEP、爆炸图与剖面图已按此更新；Cup 和当前 R2 Button 的几何保持原版。更新证据见[Cup + Button 装配记录](hardware/enclosure/releases/V11_V2_1_20261020/verification/assembly-cup-button.json)。
+用户确认本次外壳实际装配使用 Cup 和 Button 两个打印件。打印清单、原生装配、STEP、爆炸图与剖面图已按此更新；Cup 和当前 R2 Button 的几何保持原版。更新证据见[Cup + Button 装配记录](../../hardware/enclosure/releases/V11_V2_1_20261020/verification/assembly-cup-button.json)。
 
 本条记录打印件使用方式；本次装配的 PCB / 按帽具体修订号、按键行程与强度数据未单独核实，未据此新增整机功能验收结论。
 
@@ -60,7 +60,7 @@ R75本机CAD复核：初版检查发现绝缘片角部与定位台阶约0.398mm�
 
 **整机测试尚未完成。** 此前屏幕黑屏；2026-09-21 换座后用户反馈“正常显示成功”，显示点亮按用户反馈通过。后续 v7 实屏视频确认基础触摸交互能响应，历史曾出现动画撕裂、标题重复（D04/F04）；R26用户确认7.1.2已消失，主要剩帧率低；触摸全范围/中断、背光实际电流、完整充电过程、纯电池无线负载和长时间运行尚未通过验证。
 
-本文件记录实际结果；[焊接与分阶段上电检查](焊接与分阶段上电检查_首板.md)是操作参考，两者不要混作一份实测报告。
+本文件记录实际结果；[焊接与分阶段上电检查](../guide/bring-up-checklist.md)是操作参考，两者不要混作一份实测报告。
 
 2026-09-20 新反馈：用户报告 nRF 搜不到设备（L05）。代码确认 UI v1 未启动 BLE；当时板端版本未提供，不能据此断定硬件故障。已发布 UI v2，加入双角色 BLE 和仅息屏摇晃唤醒；软件验证归 T05，尚未烧录或取得新版实板复测结果，原诊断通过范围保持不变。
 
@@ -439,7 +439,7 @@ N22更新部分通过：实屏采样与性能改善获得数据支持；新版�
 
 新版平均绘制：壁纸12.04、抽屉20.85、名片24.46 ms；对应 flush 5.11/7.79/13.97 ms。PSRAM周期空闲增加196608 B；内部周期最低7331 B，最大连续块最低4608 B，低水位汇总出现159 B（非同时瞬时总空闲），余量仍紧。10/10 CTest及驱动/输入取消/协议/工作台检查通过；真实手指延迟、目视、手机GATT/上传及长期稳定待验收。详情见 [FLUID_PERFORMANCE_REPORT.md（历史）](https://github.com/nbtca/CABadge/blob/d1fe9716b383dcb6fd292d683265beacd92fde64/firmware-v7/FLUID_PERFORMANCE_REPORT.md)，发布包独立保存hardware-verification.json。
 
-当前候选入口：7.3.3-fluid 使用说明（本地历史资料，未入库：`outputs/cabadge-v7-fluid-20260921/使用说明.md`），[工作台](firmware/run.cmd)。
+当前候选入口：7.3.3-fluid 使用说明（本地历史资料，未入库：`outputs/cabadge-v7-fluid-20260921/使用说明.md`），[工作台](../../firmware/run.cmd)。
 
 ### 2026-09-21 双绘图缓冲与异步 DMA 对照（R35，已完成本轮实板/目视复测）
 
@@ -463,14 +463,14 @@ N22更新部分通过：实屏采样与性能改善获得数据支持；新版�
 |Wi-Fi/BLE r1，当前测试版|flash-and-connect.cmd（本地历史资料，未入库：`outputs/wifi-connect-20260919/flash-and-connect.cmd`）、测试步骤（本地历史资料，未入库：`outputs/wifi-connect-20260919/测试步骤.md`）、发布检查（本地历史资料，未入库：`outputs/wifi-connect-20260919/verification.json`）|连接、ping、BLE 重连及基本共存获本次日志验证|
 |源码与交接|firmware/bringup（本地历史资料，未入库：`firmware/bringup`）、HANDOFF.md（本地历史资料，未入库：`firmware/HANDOFF.md`）|后续继续基于已打板引脚和当前源码|
 |历史整片备份|flash-before-diagnostic.bin（本地历史资料，未入库：`outputs/bringup-20260919/flash-before-diagnostic.bin`）|早期 16 MB 空白 Flash 备份；不是当前运行固件的备份|
-|Windows 烧录助手|JXBadgeFlasher.exe（本地历史资料，未入库：`outputs/flasher/JXBadgeFlasher/JXBadgeFlasher.exe`）、[使用说明](tools/flasher/README.md)、软件验证记录（本地历史资料，未入库：`outputs/flasher/JXBadgeFlasher/validation.json`）|可双击运行；内置四版固件，可选择新版输出目录；软件检查通过，实际烧录待用户验证|
+|Windows 烧录助手|JXBadgeFlasher.exe（本地历史资料，未入库：`outputs/flasher/JXBadgeFlasher/JXBadgeFlasher.exe`）、[使用说明](../../tools/flasher/README.md)、软件验证记录（本地历史资料，未入库：`outputs/flasher/JXBadgeFlasher/validation.json`）|可双击运行；内置四版固件，可选择新版输出目录；软件检查通过，实际烧录待用户验证|
 |Windows 用户层预览|run.cmd（本地历史资料，未入库：`firmware/run.cmd`）、使用说明（本地历史资料，未入库：`firmware/README.md`）、自动开发预览（本地历史资料，未入库：`firmware/preview.cmd`）|原生 LVGL/SDL2；离线预览与只读 USB 诊断日志入口；软件检查见 T02，真实 USB 链路见 N10，界面尚未运行于实板|
 |板端 UI 与 USB 替代屏幕 V1|USB 屏幕说明（本地历史资料，未入库：`firmware/usb_screen/README.md`）、新固件（本地历史资料，未入库：`outputs/usb-screen-v1-20260920`）、电脑显示端（本地历史资料，未入库：`outputs/usb-screen-viewer/JXBadgeUSBScreen/JXBadgeUSBScreen.exe`）|软件验证 T03；先烧录新固件再连显示端，真实链路与图形配网待 N11|
 |板端 UI v2：BLE 与息屏摇晃唤醒|新固件（本地历史资料，未入库：`outputs/usb-screen-v2-20260920`）、软件验证（本地历史资料，未入库：`outputs/usb-screen-v2-20260920/software-validation.json`）、根目录 `JXBadge USB屏幕.lnk`|历史版本；软件检查 T05，用户截图 U05/L06 覆盖部分投屏与 BLE 显示；其余 N11～N14 待测|
 |NBTCA Badge TOOL 与 UI v3|应用（本地历史资料，未入库：`outputs/badge-tool/NBTCA_Badge_TOOL/NBTCA_Badge_TOOL.exe`）、固件（本地历史资料，未入库：`outputs/usb-screen-v3-20260920`）、验证（本地历史资料，未入库：`outputs/usb-screen-v3-20260920/software-validation.json`）|历史 v3，软件 T06，实板 N15 待测；v1/v2 保留历史|
 |CABadge 无线 P0 v4|应用（本地历史资料，未入库：`outputs/badge-tool-v4/NBTCA_Badge_TOOL/NBTCA_Badge_TOOL.exe`）、固件（本地历史资料，未入库：`outputs/usb-screen-v4-20260920`）、协议与审计（本地历史资料，未入库：`firmware/usb_screen/WIRELESS_P0.md`）|历史预设；软件 T07；实板 N16 部分通过（R12～R14 用户反馈上传/保留、Web 控制与撤销、BLE 授权/读写/通知/重连）|
 |CABadge v5 圆屏界面|应用（本地历史资料，未入库：`outputs/badge-tool-v5/NBTCA_Badge_TOOL/NBTCA_Badge_TOOL.exe`）、固件（本地历史资料，未入库：`outputs/usb-screen-v5-20260920`）、设计说明（本地历史资料，未入库：`firmware/UI_DESIGN_V5.md`）|当前预设；软件 T08；新版上板 N17 待测|
-|CABadge v7 核心预览|[工作台入口](firmware/run.cmd)、[交接](firmware/HANDOFF.md)、独立固件及软件证据（本地历史资料，未入库：`outputs/cabadge-v7-preview-20260920/software-validation.json`）|新增独立预览入口；软件 T09，通过范围不含新硬件；上板 N18 待测，旧预设未改|
+|CABadge v7 核心预览|[工作台入口](../../firmware/run.cmd)、[交接](../../firmware/HANDOFF.md)、独立固件及软件证据（本地历史资料，未入库：`outputs/cabadge-v7-preview-20260920/software-validation.json`）|新增独立预览入口；软件 T09，通过范围不含新硬件；上板 N18 待测，旧预设未改|
 
 无屏 r1 应用 SHA-256：`1129e0d6298dd4cf0f531a950388a51b3e861e3afc39ed113884776d6f9ef1e3`。
 

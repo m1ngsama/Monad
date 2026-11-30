@@ -1,6 +1,6 @@
 # 安装与构建
 
-当前公开源码版本由 [version.json](../firmware/version.json) 定义；正式附件、测试附件及旧标签源码例外见[项目版本表](../README.md#版本与资料对应)。工作台继续默认安装 v1.2.0，不会因这次构建工具整理改变默认固件。
+当前公开源码版本由 [version.json](../../firmware/version.json) 定义；正式附件、测试附件及旧标签源码例外见[项目版本表](../../README.zh-CN.md#版本与资料对应)。工作台继续默认安装 v1.2.0，不会因这次构建工具整理改变默认固件。
 
 ## 环境
 
@@ -13,7 +13,7 @@ pwsh -NoProfile -File tools/bootstrap.ps1 -Python python3
 
 工具目录由 `CABADGE_BUILD_ROOT` 指定。未设置时，Windows 默认使用 `F:\CABadgeBuild`，macOS 和 Linux 默认使用 `~/.cache/cabadge`。Windows 的解释器位于 `<工具目录>\venv\Scripts\python.exe`。TEMP、缓存、宿主测试和按工作树隔离的构建暂存都放在这个目录下。
 
-依赖固定在 [requirements-dev.txt](../tools/requirements-dev.txt)，包括 PlatformIO、Zig、pyserial、esptool 和 Pillow。`setup_deps.py` 把 LVGL 9.4.0 和固定提交的 OFL 字体下载到本工作树的 vendor 目录，并校验 SHA-256。生成资源已经入库，普通板端编译不需要重新生成。修改素材后，`firmware/generate_assets.py` 用 `ui/logo.png` 和 `ui/wallpaper.png` 生成字库与图像 `ui/assets.c`。已入库的字形原样沿用，只为新出现的汉字光栅化，所以不同 Pillow 版本不会改动已有字形；新字仍需在实屏上目视核对；`firmware/generate_app_assets.py` 把 `ui/app_assets/*.webp` 转成 `ui/app_assets.c`。依赖版本固定后，仍不保证不同系统编译出逐字节相同的固件。
+依赖固定在 [requirements-dev.txt](../../tools/requirements-dev.txt)，包括 PlatformIO、Zig、pyserial、esptool 和 Pillow。`setup_deps.py` 把 LVGL 9.4.0 和固定提交的 OFL 字体下载到本工作树的 vendor 目录，并校验 SHA-256。生成资源已经入库，普通板端编译不需要重新生成。修改素材后，`firmware/generate_assets.py` 用 `ui/logo.png` 和 `ui/wallpaper.png` 生成字库与图像 `ui/assets.c`。已入库的字形原样沿用，只为新出现的汉字光栅化，所以不同 Pillow 版本不会改动已有字形；新字仍需在实屏上目视核对；`firmware/generate_app_assets.py` 把 `ui/app_assets/*.webp` 转成 `ui/app_assets.c`。依赖版本固定后，仍不保证不同系统编译出逐字节相同的固件。
 
 ## 板端构建
 
@@ -29,7 +29,7 @@ pwsh -NoProfile -File firmware/usb_screen/build.ps1
 
 PlatformIO 固定 espressif32 7.1.3、framework-espidf 4.60100.0（ESP-IDF 6.1.0）；LVGL 9.4.0、Adapter 0.7.1、ST77916 2.0.2 等组件由清单和 dependencies.lock 约束；锁文件与实际解析结果一致，组件缓存就绪后构建不再访问组件注册表。详细诊断、emote 与插帧构建使用独立配置目录，不能作为默认版本混用。
 
-`-ConfigurationOnly` 仅输出解析结果，不创建暂存或编译；定制姓名必须指定独立 `-BuildVariant`，示例见[开发约定](DEVELOPMENT.md)。
+`-ConfigurationOnly` 仅输出解析结果，不创建暂存或编译；定制姓名必须指定独立 `-BuildVariant`，示例见[开发约定](development.md)。
 
 ## 宿主和仓库检查
 
@@ -47,9 +47,9 @@ GitHub Actions 在 Windows 和 Ubuntu 上自动运行仓库完整性、回归、
 
 ## 工作台与发布
 
-Windows 上 `firmware/run.cmd` 使用中央环境打开原生工作台，其他系统运行 `<工具目录>/venv/bin/python firmware/workbench.py`。按[正式发布说明](RELEASE-v1.2.0.md)准备原正式包，工作台默认目录仍为 `outputs/cabadge-v7.9.16-eaf-transition/`；三个 BIN 与 verification.json 应直接位于该目录。壁纸管理使用设备本地网页。
+Windows 上 `firmware/run.cmd` 使用中央环境打开原生工作台，其他系统运行 `<工具目录>/venv/bin/python firmware/workbench.py`。按[正式发布说明](../releases/v1.2.0.md)准备原正式包，工作台默认目录仍为 `outputs/cabadge-v7.9.16-eaf-transition/`；三个 BIN 与 verification.json 应直接位于该目录。壁纸管理使用设备本地网页。
 
-新交付包通过[发布工具](../tools/release/README.md)核对源码身份和指纹后生成。脏源码开发构建会明确标记，不能通过正式发布门禁。检查、编译和生成交付包均不自动烧录设备。
+新交付包通过[发布工具](../../tools/release/README.md)核对源码身份和指纹后生成。脏源码开发构建会明确标记，不能通过正式发布门禁。检查、编译和生成交付包均不自动烧录设备。
 
 ## BlueMap USB 耗时诊断（7.9.3-mapdiag 起）
 

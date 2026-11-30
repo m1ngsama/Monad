@@ -23,6 +23,6 @@
 
 当前 EDA 中 J1 为 AFC07-S18ECC-00 / C2840708，按用户决定保留原封装；U3 保持 SC7A20TR / C5126709。BOM 和商城器件库核对已停止，旧 CSV 未在本次整理中重新核对或改料。
 
-电池沿用用户提供的 450 mAh、42×30×4 mm，正负线直接焊接、J3 不装。具体版本和历史装配说明见 [BOM 说明](bom/README.md)、[J1 更正](../docs/J1-CONNECTOR.md)和[V1 历史记录](pcb/archive/V1_c7c59dff/README.md#电池与屏幕连接器)。
+电池沿用用户提供的 450 mAh、42×30×4 mm，正负线直接焊接、J3 不装。具体版本和历史装配说明见 [BOM 说明](bom/README.md)、[J1 更正](../docs/guide/j1-connector.md)和[V1 历史记录](pcb/archive/V1_c7c59dff/README.md#电池与屏幕连接器)。
 
-[焊接与分阶段上电检查](../焊接与分阶段上电检查_首板.md)保留其设计核对依据；[首板测试记录](../首板测试记录.md)保留实物反馈与历史失败。工程归档、文件校验及已有 CAD 检查不代替 V2.1 新板的制造、机械和实物功能验收。
+[焊接与分阶段上电检查](../docs/guide/bring-up-checklist.md)保留其设计核对依据；[首板测试记录](../docs/records/board-test-record.md)保留实物反馈与历史失败。工程归档、文件校验及已有 CAD 检查不代替 V2.1 新板的制造、机械和实物功能验收。

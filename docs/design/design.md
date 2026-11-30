@@ -1,6 +1,6 @@
 # CABadge 产品与界面规范
 
-适用范围：当前公开 `firmware`；版本对应见[项目版本表](../../README.md#版本与资料对应)。本文整理现有产品方向和后续修改必须保持的约束，不表示所有交互已完成验收，也不授权新增功能或重设计。
+适用范围：当前公开 `firmware`；版本对应见[项目版本表](../../README.zh-CN.md#版本与资料对应)。本文整理现有产品方向和后续修改必须保持的约束，不表示所有交互已完成验收，也不授权新增功能或重设计。
 
 ## 产品重点
 
@@ -53,6 +53,6 @@ USB 用于烧录、状态/控制与壁纸传输；旧实时像素镜像、壁纸
 
 修改界面后检查真实设备的显示、点击、慢拖/快滑、连续操作、返回与网络状态更新；只做任务所需的基本检查，不默认启动大规模 benchmark。构建或协议测试不能替代手感和目视结果。
 
-当前限制见 [KNOWN_ISSUES](../KNOWN_ISSUES.md)，实际结果见[首板记录](../../首板测试记录.md)。早期 Apple/Vercel/Linear 分析与 Bencho 选型属于参考研究，不是官方嵌入式标准，也不覆盖当前取舍。
+当前限制见 [KNOWN_ISSUES](../known-issues.md)，实际结果见[首板记录](../records/board-test-record.md)。早期 Apple/Vercel/Linear 分析与 Bencho 选型属于参考研究，不是官方嵌入式标准，也不覆盖当前取舍。
 
-[重写前设计稿（历史固定快照）](https://github.com/nbtca/CABadge/blob/107f518cade6b85d44fc918d985363973a5d8b22/DESIGN.md) · [当前架构](UI_ARCHITECTURE_V7.md)
+[重写前设计稿（历史固定快照）](https://github.com/nbtca/CABadge/blob/107f518cade6b85d44fc918d985363973a5d8b22/DESIGN.md) · [当前架构](ui-architecture.md)
