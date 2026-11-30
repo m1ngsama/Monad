@@ -22,7 +22,7 @@ int main(void){
  assert(fabsf(rubber(-1.2f,-1,0)+1.1f)<0.01f);                                /* drawer range */
  puts("PASS: rubber band leaves the range alone, resists monotonically, is symmetric and bounded");
 }
-''')
+''', encoding='utf-8')
 env = dict(os.environ, TEMP=str(TEST_TEMP), TMP=str(TEST_TEMP), ZIG_GLOBAL_CACHE_DIR=str(BUILD_ROOT / 'zig-cache'))
 exe = out / 'check.exe'
 subprocess.run([str(ZIG), 'cc', '-O2', '-UNDEBUG', str(out / 'check.c'), '-lm', '-o', str(exe)], env=env, check=True)

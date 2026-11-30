@@ -34,7 +34,7 @@ int main(void){
  uint8_t cut[]={2,2,1,0xE6,0x99,0xB4,0xE5,0xA4};assert(ams_update(&n,cut,sizeof cut)&&!strcmp(n.title,"\xE6\x99\xB4"));
  puts("PASS: AMS subscriptions, entity updates, playback state and position extrapolation");
 }
-''')
+''', encoding='utf-8')
 env = dict(os.environ, TEMP=str(TEST_TEMP), TMP=str(TEST_TEMP), ZIG_GLOBAL_CACHE_DIR=str(BUILD_ROOT / 'zig-cache'))
 exe = out / 'check.exe'
 subprocess.run([str(ZIG), 'cc', '-O2', '-UNDEBUG', '-I', str(ROOT / 'ui'), str(out / 'check.c'), '-lm', '-o', str(exe)], env=env, check=True)

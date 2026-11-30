@@ -22,7 +22,7 @@ int main(void){
  assert(cts_zone_minutes(unknown,2)==INT_MIN&&cts_zone_minutes(odd_dst,2)==INT_MIN&&cts_zone_minutes(shanghai,1)==INT_MIN);
  puts("PASS: CTS local time, leap day, range checks and time zone offsets");
 }
-''')
+''', encoding='utf-8')
 env = dict(os.environ, TEMP=str(TEST_TEMP), TMP=str(TEST_TEMP), ZIG_GLOBAL_CACHE_DIR=str(BUILD_ROOT / 'zig-cache'))
 exe = out / 'check.exe'
 subprocess.run([str(ZIG), 'cc', '-O2', '-UNDEBUG', '-I', str(ROOT / 'ui'), str(out / 'check.c'), '-o', str(exe)], env=env, check=True)

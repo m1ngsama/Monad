@@ -41,7 +41,7 @@ int main(void){
  const char *c="GB({\"t\":\"notify-\",\"id\":6})\n";p=(const uint8_t*)c;n=strlen(c);line=gb_feed(&l,&p,&n,&len);assert(line&&gb_parse(line,len,&m)&&m.id==6);
  puts("PASS: Gadgetbridge escapes, base64, nested skips, time line, framing and oversized lines");
 }
-''')
+''', encoding='utf-8')
 env = dict(os.environ, TEMP=str(TEST_TEMP), TMP=str(TEST_TEMP), ZIG_GLOBAL_CACHE_DIR=str(BUILD_ROOT / 'zig-cache'))
 exe = out / 'check.exe'
 subprocess.run([str(ZIG), 'cc', '-O2', '-UNDEBUG', '-I', str(ROOT / 'ui'), str(out / 'check.c'), '-lm', '-o', str(exe)], env=env, check=True)

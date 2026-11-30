@@ -42,7 +42,7 @@ int main(void){
  assert(!strcmp(cut,"\xE5\xBC\xA0"));                                    /* never half a character */
  puts("PASS: ANCS events, attribute requests, split replies and UTF-8-safe truncation");
 }
-''')
+''', encoding='utf-8')
 env = dict(os.environ, TEMP=str(TEST_TEMP), TMP=str(TEST_TEMP), ZIG_GLOBAL_CACHE_DIR=str(BUILD_ROOT / 'zig-cache'))
 exe = out / 'check.exe'
 subprocess.run([str(ZIG), 'cc', '-O2', '-UNDEBUG', '-I', str(ROOT / 'ui'), str(out / 'check.c'), '-o', str(exe)], env=env, check=True)
