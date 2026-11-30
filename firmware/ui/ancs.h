@@ -34,7 +34,9 @@ static inline size_t ancs_request_app(uint8_t *out,const char *app){
 /* Cuts at a code point boundary so a truncated UTF-8 title never ends in half a character. */
 static inline void ancs_copy(char *out,size_t size,const uint8_t *p,size_t n){
     if(n>=size)n=size-1;
-    while(n&&(p[n]&0xC0)==0x80)n--;
+    /* Drop a trailing character whose bytes were cut off, whether the cut came from us or from iOS. */
+    size_t start=n;while(start&&(p[start-1]&0xC0)==0x80)start--;
+    if(start){unsigned lead=p[start-1],need=lead>=0xF0?4:lead>=0xE0?3:lead>=0xC0?2:1;if(n-(start-1)<need)n=start-1;}
     memcpy(out,p,n);out[n]=0;
 }
 /* Get App Attributes reply: command 1, NUL-terminated identifier, then the display name. */

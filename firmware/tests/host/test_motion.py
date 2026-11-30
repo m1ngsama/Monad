@@ -199,20 +199,20 @@ entry = r'''
 typedef int lv_obj_t,lv_event_t;
 enum {APP_LIST};
 static lv_obj_t *panel;
-static int count,launched,ids[6];static const char *titles[6];
+static int count,launched,ids[8];static const char *titles[8];
 static void clear_panel(int mode){assert(mode==APP_LIST);count=0;}
 static void heading(const char *text){assert(!strcmp(text,"应用"));}
 static void show_map(void){launched=1;}static void show_menu(void){launched=2;}
 static void show_grok(void){launched=3;}static void show_gravity(void){launched=4;}
 static void show_fluidbox(void){launched=5;}
-static void show_timetiles(void){launched=6;}
+static void show_timetiles(void){launched=6;}static void show_music(void){launched=7;}static void show_remote(void){launched=8;}
 static void *lv_event_get_user_data(lv_event_t *e){return (void*)(intptr_t)*e;}
-static void button(lv_obj_t *p,const char *text,int x,int y,int w,int h,void(*cb)(lv_event_t*),int id){assert(count<6);ids[count]=id;titles[count++]=text;}
-static void ui_transition_cache_request(lv_obj_t *p){assert(count==6);}
+static void button(lv_obj_t *p,const char *text,int x,int y,int w,int h,void(*cb)(lv_event_t*),int id){assert(count<8);ids[count]=id;titles[count++]=text;}
+static void ui_transition_cache_request(lv_obj_t *p){assert(count==8);}
 '''
 entry += function(apps,'choose') + function(apps,'show_list')
 entry += r'''
-int main(void){show_list();assert(!strcmp(titles[3],"重力小球")&&!strcmp(titles[4],"FluidBox"));for(int i=0;i<6;i++){lv_event_t e=ids[i];choose(&e);assert(launched==i+1);}puts("PASS production app list: six entries and actual callbacks reach map/miner/Grok/gravity/FluidBox/TimeTiles");}
+int main(void){show_list();assert(!strcmp(titles[3],"重力小球")&&!strcmp(titles[4],"FluidBox"));for(int i=0;i<8;i++){lv_event_t e=ids[i];choose(&e);assert(launched==i+1);}puts("PASS production app list: eight entries and actual callbacks reach map/miner/Grok/gravity/FluidBox/TimeTiles/Now Playing/Remote");}
 '''
 (out/'entry.c').write_text(entry,encoding='utf-8')
 subprocess.run([str(ZIG), 'cc', '-O2', '-UNDEBUG',

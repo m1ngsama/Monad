@@ -13,6 +13,8 @@
 #include "host/ble_store.h"
 #include "ui/cts_time.h"
 #include "ui/ancs.h"
+#include "ui/ams.h"
+#include "ui/apps.h"
 #include "ui/timetiles.h"
 #include <sys/time.h>
 #include "services/gap/ble_svc_gap.h"
@@ -62,7 +64,17 @@ static struct {
     uint8_t reply[200];size_t got;char app[64];
 } ancs;
 static struct {char app[64],name[32];} app_names[8];static int app_name_next;
+/* Apple Media Service: 89D3502B-0F36-433A-8EF4-C502AD55F8DC. */
+static const ble_uuid128_t ams_uuid=BLE_UUID128_INIT(0xdc,0xf8,0x55,0xad,0x02,0xc5,0xf4,0x8e,0x3a,0x43,0x36,0x0f,0x2b,0x50,0xd3,0x89);
+static const ble_uuid128_t ams_remote_uuid=BLE_UUID128_INIT(0xc2,0x51,0xca,0xf7,0x56,0x0e,0xdf,0xb8,0x8a,0x4a,0xb1,0x57,0xd8,0x81,0x3c,0x9b);
+static const ble_uuid128_t ams_update_uuid=BLE_UUID128_INIT(0x02,0xc1,0x96,0xba,0x92,0xbb,0x0c,0x9a,0x1f,0x41,0x8d,0x80,0xce,0xab,0x7c,0x2f);
+static struct {uint16_t start,end,remote,update,update_cccd;int step;} ams;
+static ams_now_t now_playing={.state=-1};static int64_t now_at;
+static portMUX_TYPE now_guard=portMUX_INITIALIZER_UNLOCKED;
 typedef struct {char text[96];uint32_t uid;bool call,ended;} alert_t;
+static bool media_now(badge_media_t *out);
+void ble_service_media(int command);
+void ble_service_key(int key);
 static QueueHandle_t alerts;
 void ble_store_config_init(void);
 static int gatt_access(uint16_t conn,uint16_t attr,struct ble_gatt_access_ctxt *ctx,void *arg){
@@ -81,13 +93,37 @@ static int gatt_access(uint16_t conn,uint16_t attr,struct ble_gatt_access_ctxt *
     memset(data,0,sizeof(data));
     return result==MG_OK||result==MG_ACCEPTED?0:result==MG_UNAUTHORIZED?BLE_ATT_ERR_INSUFFICIENT_AUTHOR:result==MG_INVALID?BLE_ATT_ERR_VALUE_NOT_ALLOWED:0x80+result;
 }
+/* HID consumer control: a one-report remote (volume, play/pause, tracks). Volume Up is the camera shutter on iOS and Android. */
+enum { HID_VOLUME_UP=1,HID_VOLUME_DOWN=2,HID_PLAY_PAUSE=4,HID_NEXT=8,HID_PREVIOUS=16 };
+static const uint8_t hid_map[]={
+    0x05,0x0C,0x09,0x01,0xA1,0x01,0x85,0x01,0x15,0x00,0x25,0x01,0x75,0x01,0x95,0x05,
+    0x09,0xE9,0x09,0xEA,0x09,0xCD,0x09,0xB5,0x09,0xB6,0x81,0x02,0x95,0x03,0x81,0x01,0xC0};
+static const uint8_t hid_info[]={0x11,0x01,0x00,0x02}; /* HID 1.11, no country, normally connectable */
+static uint16_t hid_report_handle;static uint8_t hid_report;
+static int hid_access(uint16_t conn,uint16_t attr,struct ble_gatt_access_ctxt *ctx,void *arg){
+    (void)conn;(void)attr;int kind=(int)(intptr_t)arg;
+    if(ctx->op==BLE_GATT_ACCESS_OP_WRITE_CHR)return kind==4?0:BLE_ATT_ERR_WRITE_NOT_PERMITTED; /* Control Point: suspend/exit */
+    if(ctx->op==BLE_GATT_ACCESS_OP_READ_DSC){static const uint8_t ref[]={1,1};return os_mbuf_append(ctx->om,ref,2)?BLE_ATT_ERR_INSUFFICIENT_RES:0;}
+    const void *v=kind==1?hid_map:kind==2?hid_info:&hid_report;size_t n=kind==1?sizeof(hid_map):kind==2?sizeof(hid_info):1;
+    return os_mbuf_append(ctx->om,v,n)?BLE_ATT_ERR_INSUFFICIENT_RES:0;
+}
+static const struct ble_gatt_dsc_def hid_report_ref[]={
+    {.uuid=BLE_UUID16_DECLARE(0x2908),.att_flags=BLE_ATT_F_READ|BLE_ATT_F_READ_ENC,.access_cb=hid_access,.arg=(void*)5},{0}};
+static const struct ble_gatt_chr_def hid_characteristics[]={
+    {.uuid=BLE_UUID16_DECLARE(0x2A4B),.access_cb=hid_access,.arg=(void*)1,.flags=BLE_GATT_CHR_F_READ|BLE_GATT_CHR_F_READ_ENC},
+    {.uuid=BLE_UUID16_DECLARE(0x2A4A),.access_cb=hid_access,.arg=(void*)2,.flags=BLE_GATT_CHR_F_READ|BLE_GATT_CHR_F_READ_ENC},
+    {.uuid=BLE_UUID16_DECLARE(0x2A4C),.access_cb=hid_access,.arg=(void*)4,.flags=BLE_GATT_CHR_F_WRITE_NO_RSP|BLE_GATT_CHR_F_WRITE_ENC},
+    {.uuid=BLE_UUID16_DECLARE(0x2A4D),.access_cb=hid_access,.arg=(void*)3,.flags=BLE_GATT_CHR_F_READ|BLE_GATT_CHR_F_NOTIFY|BLE_GATT_CHR_F_READ_ENC,
+     .val_handle=&hid_report_handle,.descriptors=(struct ble_gatt_dsc_def*)hid_report_ref},
+    {0}};
 static const struct ble_gatt_chr_def characteristics[]={
     {.uuid=&status_uuid.u,.access_cb=gatt_access,.arg=(void*)1,.flags=BLE_GATT_CHR_F_READ|BLE_GATT_CHR_F_NOTIFY,.val_handle=&status_value},
     {.uuid=&control_uuid.u,.access_cb=gatt_access,.arg=(void*)2,.flags=BLE_GATT_CHR_F_WRITE},
     {0}
 };
 static const struct ble_gatt_svc_def services[]={
-    {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=&service_uuid.u,.characteristics=characteristics},{0}
+    {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=&service_uuid.u,.characteristics=characteristics},
+    {.type=BLE_GATT_SVC_TYPE_PRIMARY,.uuid=BLE_UUID16_DECLARE(0x1812),.characteristics=hid_characteristics},{0}
 };
 static void notify_status(struct ble_npl_event *event){
     (void)event;uint8_t data[MG_STATUS_BYTES];
@@ -96,7 +132,7 @@ static void notify_status(struct ble_npl_event *event){
     }
 }
 void ble_service_status_changed(void){if(initialized)ble_npl_eventq_put(nimble_port_get_dflt_eventq(),&notify_event);}
-enum { ENABLE=1,SCAN,CONNECT,DISCONNECT,CONFIRM,FORGET };
+enum { ENABLE=1,SCAN,CONNECT,DISCONNECT,CONFIRM,FORGET,MEDIA,KEY };
 typedef struct {int kind;bool flag;badge_ble_device_t device;} command_t;
 static void advertise(void);
 static int gap_event(struct ble_gap_event *event,void *arg);
@@ -251,6 +287,7 @@ static void post_alert(const char *text,uint32_t uid,bool call,bool ended){
     if(alerts)xQueueSend(alerts,&a,0);
 }
 static void ancs_next(uint16_t conn);
+static void ams_begin(uint16_t conn);
 static int ancs_written(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
     (void)attr;(void)arg;if(error->status){ancs.busy=ancs.naming=false;ancs.got=0;ancs_next(conn);}return 0;
 }
@@ -314,7 +351,8 @@ static void ancs_subscribe(uint16_t conn){
 static int ancs_subscribed(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
     (void)attr;
     if(!error->status&&arg){info.notifications=true;publish();}
-    ancs_subscribe(conn);return 0;
+    if(arg)ams_begin(conn);else ancs_subscribe(conn);
+    return 0;
 }
 static int ancs_descriptor(uint16_t conn,const struct ble_gatt_error *error,uint16_t chr,const struct ble_gatt_dsc *dsc,void *arg){
     if(!error->status&&dsc){
@@ -323,7 +361,9 @@ static int ancs_descriptor(uint16_t conn,const struct ble_gatt_error *error,uint
     }
     /* Descriptors of Notification Source next, then subscribe. */
     if(!arg&&ancs.source){uint16_t end=ancs.source<ancs.data?ancs.data-1:ancs.end;ble_gattc_disc_all_dscs(conn,ancs.source,end,ancs_descriptor,(void*)1);return 0;}
-    (void)chr;ancs_subscribe(conn);return 0;
+    (void)chr;
+    if(ancs.data_cccd||ancs.source_cccd)ancs_subscribe(conn);else ams_begin(conn);
+    return 0;
 }
 static int ancs_characteristic(uint16_t conn,const struct ble_gatt_error *error,const struct ble_gatt_chr *chr,void *arg){
     (void)arg;
@@ -334,14 +374,50 @@ static int ancs_characteristic(uint16_t conn,const struct ble_gatt_error *error,
         return 0;
     }
     if(ancs.source&&ancs.control&&ancs.data){uint16_t end=ancs.data<ancs.source?ancs.source-1:ancs.end;ble_gattc_disc_all_dscs(conn,ancs.data,end,ancs_descriptor,NULL);}
+    else ams_begin(conn);
     return 0;
 }
 static int ancs_service(uint16_t conn,const struct ble_gatt_error *error,const struct ble_gatt_svc *svc,void *arg){
     (void)arg;
     if(!error->status&&svc){ancs.start=svc->start_handle;ancs.end=svc->end_handle;return 0;}
     if(ancs.start)ble_gattc_disc_all_chrs(conn,ancs.start,ancs.end,ancs_characteristic,NULL);
+    else ams_begin(conn);
     return 0;
 }
+/* After subscribing to Entity Update, register for player then track attributes, one write at a time. */
+static int ams_written(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
+    (void)attr;(void)arg;
+    if(error->status)return 0;
+    uint8_t cmd[4];
+    if(ams.step==0){static const uint8_t on[2]={1,0};ams.step=1;ble_gattc_write_flat(conn,ams.update_cccd,on,2,ams_written,NULL);}
+    else if(ams.step==1){ams.step=2;size_t n=ams_subscription(cmd,AMS_PLAYER);ble_gattc_write_flat(conn,ams.update,cmd,n,ams_written,NULL);}
+    else if(ams.step==2){ams.step=3;size_t n=ams_subscription(cmd,AMS_TRACK);ble_gattc_write_flat(conn,ams.update,cmd,n,ams_written,NULL);}
+    else if(ams.step==3){ams.step=4;info.media=true;publish();}
+    return 0;
+}
+static int ams_descriptor(uint16_t conn,const struct ble_gatt_error *error,uint16_t chr,const struct ble_gatt_dsc *dsc,void *arg){
+    (void)chr;(void)arg;
+    if(!error->status&&dsc){if(!ble_uuid_cmp(&dsc->uuid.u,BLE_UUID16_DECLARE(BLE_GATT_DSC_CLT_CFG_UUID16)))ams.update_cccd=dsc->handle;return 0;}
+    if(ams.update_cccd){struct ble_gatt_error ok={0};ams.step=0;ams_written(conn,&ok,NULL,NULL);}
+    return 0;
+}
+static int ams_characteristic(uint16_t conn,const struct ble_gatt_error *error,const struct ble_gatt_chr *chr,void *arg){
+    (void)arg;
+    if(!error->status&&chr){
+        if(!ble_uuid_cmp(&chr->uuid.u,&ams_remote_uuid.u))ams.remote=chr->val_handle;
+        else if(!ble_uuid_cmp(&chr->uuid.u,&ams_update_uuid.u))ams.update=chr->val_handle;
+        return 0;
+    }
+    if(ams.update){uint16_t end=ams.remote>ams.update?ams.remote-1:ams.end;ble_gattc_disc_all_dscs(conn,ams.update,end,ams_descriptor,NULL);}
+    return 0;
+}
+static int ams_service(uint16_t conn,const struct ble_gatt_error *error,const struct ble_gatt_svc *svc,void *arg){
+    (void)arg;
+    if(!error->status&&svc){ams.start=svc->start_handle;ams.end=svc->end_handle;return 0;}
+    if(ams.start)ble_gattc_disc_all_chrs(conn,ams.start,ams.end,ams_characteristic,NULL);
+    return 0;
+}
+static void ams_begin(uint16_t conn){memset(&ams,0,sizeof(ams));ble_gattc_disc_svc_by_uuid(conn,&ams_uuid.u,ams_service,NULL);}
 static void ancs_begin(uint16_t conn){
     memset(&ancs,0,sizeof(ancs));
     ble_gattc_disc_svc_by_uuid(conn,&ancs_uuid.u,ancs_service,NULL);
@@ -406,7 +482,8 @@ static int gap_event(struct ble_gap_event *event,void *arg){
     case BLE_GAP_EVENT_DISCONNECT:
         management_ble_disconnect(event->disconnect.conn.conn_handle);
         if(event->disconnect.conn.conn_handle==incoming)subscribed=false;
-        if(event->disconnect.conn.conn_handle==incoming){incoming=BLE_HS_CONN_HANDLE_NONE;info.inbound_address[0]=0;info.encrypted=info.time_synced=info.notifications=false;memset(&ancs,0,sizeof(ancs));post_alert("",0,true,true);}
+        if(event->disconnect.conn.conn_handle==incoming){incoming=BLE_HS_CONN_HANDLE_NONE;info.inbound_address[0]=0;info.encrypted=info.time_synced=info.notifications=info.media=false;memset(&ancs,0,sizeof(ancs));memset(&ams,0,sizeof(ams));
+            portENTER_CRITICAL(&now_guard);now_playing=(ams_now_t){.state=-1,.revision=now_playing.revision+1};portEXIT_CRITICAL(&now_guard);post_alert("",0,true,true);}
         if(event->disconnect.conn.conn_handle==pairing_conn){pairing_conn=BLE_HS_CONN_HANDLE_NONE;info.passkey=0;}
         if(event->disconnect.conn.conn_handle==outgoing){
             outgoing=BLE_HS_CONN_HANDLE_NONE;info.outbound_address[0]=info.outbound_name[0]=0;
@@ -439,6 +516,14 @@ static int gap_event(struct ble_gap_event *event,void *arg){
             if(ble_hs_mbuf_to_flat(event->notify_rx.om,data,sizeof(data),&n))return 0;
             if(event->notify_rx.attr_handle==ancs.source)ancs_source(data,n);else ancs_data(data,n);
             break;
+        }
+        if(event->notify_rx.conn_handle==incoming&&ams.update&&event->notify_rx.attr_handle==ams.update){
+            uint8_t data[200];uint16_t n=0;
+            if(ble_hs_mbuf_to_flat(event->notify_rx.om,data,sizeof(data),&n))return 0;
+            portENTER_CRITICAL(&now_guard);
+            if(ams_update(&now_playing,data,n))now_at=esp_timer_get_time();
+            portEXIT_CRITICAL(&now_guard);
+            return 0;
         }
         if(event->notify_rx.conn_handle!=outgoing||event->notify_rx.attr_handle!=hr_value||!hr_wanted)return 0;
         {
@@ -481,6 +566,15 @@ static void apply_control(struct ble_npl_event *event){
                 rc=ble_sm_inject_io(pairing_conn,&io);
             }
             info.passkey=0;
+        }else if(command.kind==MEDIA){
+            uint8_t op=command.device.address[0];
+            if(incoming!=BLE_HS_CONN_HANDLE_NONE&&ams.remote)rc=ble_gattc_write_flat(incoming,ams.remote,&op,1,NULL,NULL);
+        }else if(command.kind==KEY){
+            /* Press then release; the host sees one key stroke. */
+            if(incoming!=BLE_HS_CONN_HANDLE_NONE&&info.encrypted)for(int i=0;i<2;i++){
+                hid_report=i?0:command.device.address[0];
+                struct os_mbuf *om=ble_hs_mbuf_from_flat(&hid_report,1);if(om)rc=ble_gatts_notify_custom(incoming,hid_report_handle,om);
+            }else rc=BLE_HS_ENOTCONN;
         }else if(command.kind==FORGET){
             if(incoming!=BLE_HS_CONN_HANDLE_NONE)ble_gap_terminate(incoming,BLE_ERR_REM_USER_CONN_TERM);
             rc=ble_store_clear();count_bonds();
@@ -562,6 +656,7 @@ void ble_service_init(badge_state_t *value){
     if(ble_npl_callout_init(&hr_retry,nimble_port_get_dflt_eventq(),hr_reconnect,NULL)){
         nimble_port_deinit();info.enabled=false;info.error=ESP_ERR_NO_MEM;observed=info;badge_ui_ble_update(&info);return;
     }
+    badge_media_now=media_now;badge_media_command=ble_service_media;badge_remote_key=ble_service_key;
     ble_hs_cfg.sync_cb=synced;ble_hs_cfg.reset_cb=reset;ble_hs_cfg.store_status_cb=ble_store_util_status_rr;
     /* Numeric comparison: the badge shows six digits and the user confirms them on both screens. */
     ble_hs_cfg.sm_io_cap=BLE_HS_IO_DISPLAY_YESNO;ble_hs_cfg.sm_bonding=1;ble_hs_cfg.sm_mitm=1;ble_hs_cfg.sm_sc=1;
@@ -604,6 +699,21 @@ void ble_service_heart_rate_snapshot(badge_heart_rate_t *out){
     portENTER_CRITICAL(&hr_guard);*out=hr_observed;portEXIT_CRITICAL(&hr_guard);
     out->stale=!badge_hr_fresh(out,(uint32_t)(esp_timer_get_time()/1000));
     if(out->stale)out->bpm=0;
+}
+/* Media remote, from the UI task: forwarded to the NimBLE task like every other command. */
+/* Remote key: Volume Up doubles as the camera shutter. */
+void ble_service_key(int key){command_t c={.kind=KEY};c.device.address[0]=(uint8_t)(key==1?HID_VOLUME_UP:key==2?HID_PLAY_PAUSE:key==3?HID_NEXT:key==4?HID_PREVIOUS:HID_VOLUME_DOWN);request(c);}
+void ble_service_media(int command){command_t c={.kind=MEDIA};c.device.address[0]=(uint8_t)command;request(c);}
+bool ble_service_now_playing(ams_now_t *out,float *position){
+    portENTER_CRITICAL(&now_guard);*out=now_playing;int64_t at=now_at;portEXIT_CRITICAL(&now_guard);
+    if(position)*position=ams_position(out,at?(esp_timer_get_time()-at)/1e6f:0);
+    return out->state>=0||*out->title;
+}
+static bool media_now(badge_media_t *out){
+    ams_now_t n;float position;bool any=ble_service_now_playing(&n,&position);
+    *out=(badge_media_t){.position=position,.duration=n.duration,.playing=n.state==1,.linked=observed.media,.revision=n.revision*2+observed.media};
+    snprintf(out->player,sizeof(out->player),"%s",n.player);snprintf(out->artist,sizeof(out->artist),"%s",n.artist);snprintf(out->title,sizeof(out->title),"%s",n.title);
+    return any;
 }
 void ble_service_snapshot(badge_ble_info_t *out){*out=observed;if(!initialized){out->enabled=false;out->error=info.error?info.error:BLE_HS_EDISABLED;}}
 int ble_service_control(const uint8_t *data,size_t n){
