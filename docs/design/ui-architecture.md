@@ -58,7 +58,7 @@ GUI task：真实 LVGL 页面、输入、业务状态、缓存预热
 
 `physical_display_transition_acquire()` 在实际传输完成后交接；`physical_display_transition_release()` 在 Direct 最后一批传输结束后交还。普通 LVGL 与 Direct 不能同时向 LCD 提交。
 
-两条路径共享两块 11,520 B 内部 DMA buffer。普通 LVGL 路径逐 16 行复制/提交，只在最终块完成后通知 Adapter/LVGL；缓冲复用和所有权释放依赖真实 completion/drain，不用固定 delay 猜测。
+两条路径共享两块 17,280 B 内部 DMA buffer。普通 LVGL 路径逐 24 行复制/提交，只在最终块完成后通知 Adapter/LVGL；缓冲复用和所有权释放依赖真实 completion/drain，不用固定 delay 猜测。
 
 Direct stop 等待 worker 完成后才能解除源缓存 pin。取消、cache miss、源不可用和内存不足走安全退化；减少动态直接到终态。转场结束恢复真实页及输入，状态变化不能被旧截图永久覆盖。
 
