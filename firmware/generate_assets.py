@@ -19,7 +19,7 @@ chars=sorted(chars,key=ord)
 target=ROOT/'ui/assets.c'
 committed=target.read_text(encoding='utf-8') if target.exists() else ''
 
-def committed_glyphs(stem):
+def committed_glyphs(stem,bpp=8):
     """Reuse committed glyphs byte for byte: Pillow releases rasterize the same font differently."""
     found=re.search(stem+r'_unicode\[\]=\{([^}]*)\}',committed)
     if not found:
@@ -28,9 +28,40 @@ def committed_glyphs(stem):
     bitmap=[int(x) for x in re.search(stem+r'_bitmap\[\]=\{([^}]*)\}',committed).group(1).split(',')]
     descs=[tuple(map(int,g)) for g in re.findall(r'\{(\d+),(\d+),(\d+),(\d+),(-?\d+),(-?\d+)\}',re.search(stem+r'_glyphs\[\]=\{(.*?)\};',committed).group(1))]
     metrics=re.search(r'font'+stem[1:]+r'=\{[^}]*\.line_height=(\d+),\.base_line=(\d+)',committed)
-    return {chr(code):(desc[1:],bitmap[desc[0]:desc[0]+desc[2]*desc[3]]) for code,desc in zip(codes,descs)},tuple(map(int,metrics.groups()))
+    metrics=tuple(map(int,metrics.groups())) if metrics else None
+    return {chr(code):(desc[1:],bitmap[desc[0]:desc[0]+(desc[2]*desc[3]*bpp+7)//8]) for code,desc in zip(codes,descs)},metrics
+
+def glyph(font,ch,bpp):
+    x0,y0,x1,y1=font.getbbox(ch,anchor='ls'); w,h=x1-x0,y1-y0
+    im=Image.new('L',(max(1,w),max(1,h)))
+    ImageDraw.Draw(im).text((-x0,-y0),ch,font=font,fill=255,anchor='ls')
+    pixels=im.tobytes() if h and w else b''
+    if bpp==4:  # LVGL reads 4 bpp glyphs as one continuous nibble stream, not padded per row.
+        pixels=bytes((pixels[i]>>4)<<4|(pixels[i+1]>>4 if i+1<len(pixels) else 0) for i in range(0,len(pixels),2))
+    return (round(font.getlength(ch)*16),w,h,x0,-y1),list(pixels)
 
 out=['#include "badge_ui.h"\n']
+# Notifications carry arbitrary Chinese text: GB2312 level 1 (3755 common hanzi) backs font18 at 4 bpp.
+common=set()
+for hi in range(0xB0,0xD8):
+    for lo in range(0xA1,0xFF):
+        try: common.add(bytes([hi,lo]).decode('gb2312'))
+        except UnicodeDecodeError: pass
+extra=sorted(common-base_chars-grok_chars,key=ord)
+reuse,_=committed_glyphs('f18x',4)
+font=ImageFont.truetype(str(ROOT/'vendor/fonts/NotoSansSC.ttf'),18)
+font.set_variation_by_axes([500])
+bitmap=[]; glyphs=['{0}']
+for ch in extra:
+    desc,pixels=reuse[ch] if ch in reuse else glyph(font,ch,4)
+    glyphs.append('{%d,%d,%d,%d,%d,%d}'%((len(bitmap),)+tuple(desc)))
+    bitmap.extend(pixels)
+out += [f'static const uint8_t f18x_bitmap[]={{'+','.join(map(str,bitmap))+'};\n',
+        f'static const lv_font_fmt_txt_glyph_dsc_t f18x_glyphs[]={{'+','.join(glyphs)+'};\n',
+        f'static const uint16_t f18x_unicode[]={{'+','.join(str(ord(c)-32) for c in extra)+'};\n',
+        f'static const lv_font_fmt_txt_cmap_t f18x_map[]={{ {{.range_start=32,.range_length={ord(extra[-1])-31},.glyph_id_start=1,.unicode_list=f18x_unicode,.list_length={len(extra)},.type=LV_FONT_FMT_TXT_CMAP_SPARSE_TINY}} }};\n',
+        'static lv_font_fmt_txt_dsc_t f18x_dsc={.glyph_bitmap=f18x_bitmap,.glyph_dsc=f18x_glyphs,.cmaps=f18x_map,.cmap_num=1,.bpp=4};\n',
+        'static const lv_font_t font18x={.get_glyph_dsc=lv_font_get_glyph_dsc_fmt_txt,.get_glyph_bitmap=lv_font_get_bitmap_fmt_txt,.line_height=23,.base_line=6,.dsc=&f18x_dsc};\n']
 for size in [14,18,24,36,56]:
     # 36 and 56 px only draw member names and the product name, which are printable ASCII;
     # carrying every Chinese glyph at those sizes cost about 1.2 MB of flash.
@@ -61,7 +92,7 @@ for size in [14,18,24,36,56]:
             f'static const uint16_t {stem}_unicode[]={{'+','.join(str(ord(c)-32) for c in chars)+'};\n',
             f'static const lv_font_fmt_txt_cmap_t {stem}_map[]={{ {{.range_start=32,.range_length={ord(chars[-1])-31},.glyph_id_start=1,.unicode_list={stem}_unicode,.list_length={len(chars)},.type=LV_FONT_FMT_TXT_CMAP_SPARSE_TINY}} }};\n',
             f'static lv_font_fmt_txt_dsc_t {stem}_dsc={{.glyph_bitmap={stem}_bitmap,.glyph_dsc={stem}_glyphs,.cmaps={stem}_map,.cmap_num=1,.bpp=8}};\n',
-            f'const lv_font_t font{size}={{.get_glyph_dsc=lv_font_get_glyph_dsc_fmt_txt,.get_glyph_bitmap=lv_font_get_bitmap_fmt_txt,.line_height={line_height},.base_line={descent+1},.dsc=&{stem}_dsc}};\n']
+            f'const lv_font_t font{size}={{.get_glyph_dsc=lv_font_get_glyph_dsc_fmt_txt,.get_glyph_bitmap=lv_font_get_bitmap_fmt_txt,.line_height={line_height},.base_line={descent+1},.dsc=&{stem}_dsc'+(',.fallback=&font18x' if size==18 else '')+'};\n']
 im=Image.open(ROOT/'ui/logo.png').convert('RGBA').resize((152,152),Image.Resampling.LANCZOS)
 # Retain the exact source geometry, rendered in white for the dark display.
 alpha=im.getchannel('A'); rgba=Image.new('RGBA',im.size,'white'); rgba.putalpha(alpha)

@@ -50,7 +50,8 @@ typedef struct {
     char inbound_address[18],outbound_address[18],outbound_name[33];
     uint32_t passkey; /* nonzero while the phone waits for the 6-digit comparison */
     int bonds;
-    bool encrypted,time_synced;
+    bool encrypted,time_synced,notifications;
+    int notices;
     badge_ble_device_t devices[BADGE_BLE_DEVICES];
     badge_heart_rate_t heart_rate;
 } badge_ble_info_t;
@@ -77,6 +78,8 @@ void badge_ui_control_bind(void (*callback)(int operation,int value));
 void badge_ui_request(int operation,int value);
 bool badge_ui_select_wallpaper(int index);
 void badge_ui_notice(const char *message);
+/* A longer-lived notice; 0 ms hides it. */
+void badge_ui_alert(const char *message,unsigned ms);
 void badge_ui_connected(bool connected);
 void badge_ui_wall_pending(bool pending);
 void badge_ui_external_panel(lv_obj_t *panel,bool open);

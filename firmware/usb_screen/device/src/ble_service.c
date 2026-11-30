@@ -12,6 +12,7 @@
 #include "host/ble_sm.h"
 #include "host/ble_store.h"
 #include "ui/cts_time.h"
+#include "ui/ancs.h"
 #include "ui/timetiles.h"
 #include <sys/time.h>
 #include "services/gap/ble_svc_gap.h"
@@ -50,6 +51,19 @@ static const ble_uuid16_t cts_uuid=BLE_UUID16_INIT(0x1805),current_time_uuid=BLE
 static uint16_t pairing_conn=BLE_HS_CONN_HANDLE_NONE,cts_start,cts_end;
 static int cts_zone=INT_MIN;
 static struct {int64_t local_ms,at_us;int zone;bool fresh;} cts_pending;
+static const ble_uuid128_t ancs_source_uuid=BLE_UUID128_INIT(0xbd,0x1d,0xa2,0x99,0xe6,0x25,0x58,0x8c,0xd9,0x42,0x01,0x63,0x0d,0x12,0xbf,0x9f);
+static const ble_uuid128_t ancs_control_uuid=BLE_UUID128_INIT(0xd9,0xd9,0xaa,0xfd,0xbd,0x9b,0x21,0x98,0xa8,0x49,0xe1,0x45,0xf3,0xd8,0xd1,0x69);
+static const ble_uuid128_t ancs_data_uuid=BLE_UUID128_INIT(0xfb,0x7b,0x7c,0xce,0x6a,0xb3,0x44,0xbe,0xb5,0x4b,0xd6,0x24,0xe9,0xc6,0xea,0x22);
+/* One request at a time: ANCS answers on Data Source in order, so a queue keeps replies matched. */
+enum { ANCS_QUEUE=8 };
+static struct {
+    uint16_t start,end,source,control,data,source_cccd,data_cccd;
+    ancs_event_t queue[ANCS_QUEUE];int head,count,wanted;bool busy,naming;uint32_t call_uid;
+    uint8_t reply[200];size_t got;char app[64];
+} ancs;
+static struct {char app[64],name[32];} app_names[8];static int app_name_next;
+typedef struct {char text[96];uint32_t uid;bool call,ended;} alert_t;
+static QueueHandle_t alerts;
 void ble_store_config_init(void);
 static int gatt_access(uint16_t conn,uint16_t attr,struct ble_gatt_access_ctxt *ctx,void *arg){
     (void)attr;int kind=(int)(intptr_t)arg;
@@ -228,10 +242,115 @@ static void advertise(void){
     if(!rc)rc=ble_gap_adv_start(address_type,NULL,BLE_HS_FOREVER,&params,gap_event,NULL);
     info.advertising=rc==0;if(rc)info.error=rc;
 }
+static const char *known_name(const char *app){
+    for(int i=0;i<8;i++)if(*app_names[i].app&&!strcmp(app_names[i].app,app))return app_names[i].name;
+    return NULL;
+}
+static void post_alert(const char *text,uint32_t uid,bool call,bool ended){
+    alert_t a={.uid=uid,.call=call,.ended=ended};snprintf(a.text,sizeof(a.text),"%s",text);
+    if(alerts)xQueueSend(alerts,&a,0);
+}
+static void ancs_next(uint16_t conn);
+static int ancs_written(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
+    (void)attr;(void)arg;if(error->status){ancs.busy=ancs.naming=false;ancs.got=0;ancs_next(conn);}return 0;
+}
+static void ancs_next(uint16_t conn){
+    if(ancs.busy||!ancs.count||!ancs.control)return;
+    ancs_event_t e=ancs.queue[ancs.head];ancs.head=(ancs.head+1)%ANCS_QUEUE;ancs.count--;
+    uint8_t cmd[8];size_t n=ancs_request(cmd,e.uid,e.category==ANCS_INCOMING_CALL);
+    ancs.busy=true;ancs.got=0;ancs.wanted=e.category==ANCS_INCOMING_CALL?2:1;
+    if(e.category==ANCS_INCOMING_CALL)ancs.call_uid=e.uid;
+    if(ble_gattc_write_flat(conn,ancs.control,cmd,n,ancs_written,NULL)){ancs.busy=false;ancs_next(conn);}
+}
+static void ancs_shown(const ancs_attributes_t *a){
+    if(a->uid==ancs.call_uid){
+        char text[96];snprintf(text,sizeof(text),"来电 · %s",*a->title?a->title:"未知号码");
+        post_alert(text,a->uid,true,false);return;
+    }
+    const char *name=known_name(a->app);
+    if(name){char text[96];snprintf(text,sizeof(text),"%s · 新通知",name);post_alert(text,a->uid,false,false);return;}
+    /* Unknown app: ask iOS for its display name, then show the notice. */
+    uint8_t cmd[72];snprintf(ancs.app,sizeof(ancs.app),"%s",a->app);
+    size_t n=ancs_request_app(cmd,ancs.app);ancs.naming=true;ancs.busy=true;ancs.got=0;
+    if(ble_gattc_write_flat(incoming,ancs.control,cmd,n,ancs_written,NULL)){ancs.naming=ancs.busy=false;post_alert("新通知",a->uid,false,false);}
+}
+static void ancs_data(const uint8_t *p,size_t n){
+    if(!ancs.busy)return;
+    if(ancs.got+n>sizeof(ancs.reply)){ancs.busy=ancs.naming=false;ancs.got=0;ancs_next(incoming);return;}
+    memcpy(ancs.reply+ancs.got,p,n);ancs.got+=n;
+    int used;
+    if(ancs.naming){
+        char app[64],name[32];used=ancs_app_name(ancs.reply,ancs.got,app,sizeof(app),name,sizeof(name));
+        if(!used)return;
+        if(used>0){
+            snprintf(app_names[app_name_next].app,sizeof(app_names[0].app),"%s",app);
+            snprintf(app_names[app_name_next].name,sizeof(app_names[0].name),"%s",*name?name:"新通知");app_name_next=(app_name_next+1)%8;
+            char text[96];snprintf(text,sizeof(text),"%s · 新通知",*name?name:"iPhone");post_alert(text,0,false,false);
+        }
+    }else {
+        ancs_attributes_t a;used=ancs_attributes(ancs.reply,ancs.got,ancs.wanted,&a);
+        if(!used)return;
+        ancs.busy=false;ancs.got=0;
+        if(used>0){ancs_shown(&a);if(ancs.busy)return;}
+    }
+    ancs.busy=ancs.naming=false;ancs.got=0;ancs_next(incoming);
+}
+static void ancs_source(const uint8_t *p,size_t n){
+    ancs_event_t e;if(!ancs_event(p,n,&e))return;
+    if(e.event==ANCS_REMOVED){if(e.uid==ancs.call_uid){ancs.call_uid=0;post_alert("",e.uid,true,true);}return;}
+    if(e.event!=ANCS_ADDED||(e.flags&(ANCS_FLAG_PREEXISTING|ANCS_FLAG_SILENT)))return;
+    info.notices++;
+    if(ancs.count==ANCS_QUEUE){ancs.head=(ancs.head+1)%ANCS_QUEUE;ancs.count--;}
+    ancs.queue[(ancs.head+ancs.count)%ANCS_QUEUE]=e;ancs.count++;
+    ancs_next(incoming);
+}
+static int ancs_subscribed(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg);
+/* Spec order: Data Source first, then Notification Source, so no reply can arrive unsubscribed. */
+static void ancs_subscribe(uint16_t conn){
+    static const uint8_t on[2]={1,0};
+    if(ancs.data_cccd){uint16_t h=ancs.data_cccd;ancs.data_cccd=0;ble_gattc_write_flat(conn,h,on,2,ancs_subscribed,NULL);return;}
+    if(ancs.source_cccd){uint16_t h=ancs.source_cccd;ancs.source_cccd=0;ble_gattc_write_flat(conn,h,on,2,ancs_subscribed,(void*)1);}
+}
+static int ancs_subscribed(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
+    (void)attr;
+    if(!error->status&&arg){info.notifications=true;publish();}
+    ancs_subscribe(conn);return 0;
+}
+static int ancs_descriptor(uint16_t conn,const struct ble_gatt_error *error,uint16_t chr,const struct ble_gatt_dsc *dsc,void *arg){
+    if(!error->status&&dsc){
+        if(!ble_uuid_cmp(&dsc->uuid.u,BLE_UUID16_DECLARE(BLE_GATT_DSC_CLT_CFG_UUID16))){if(arg)ancs.source_cccd=dsc->handle;else ancs.data_cccd=dsc->handle;}
+        return 0;
+    }
+    /* Descriptors of Notification Source next, then subscribe. */
+    if(!arg&&ancs.source){uint16_t end=ancs.source<ancs.data?ancs.data-1:ancs.end;ble_gattc_disc_all_dscs(conn,ancs.source,end,ancs_descriptor,(void*)1);return 0;}
+    (void)chr;ancs_subscribe(conn);return 0;
+}
+static int ancs_characteristic(uint16_t conn,const struct ble_gatt_error *error,const struct ble_gatt_chr *chr,void *arg){
+    (void)arg;
+    if(!error->status&&chr){
+        if(!ble_uuid_cmp(&chr->uuid.u,&ancs_source_uuid.u))ancs.source=chr->val_handle;
+        else if(!ble_uuid_cmp(&chr->uuid.u,&ancs_control_uuid.u))ancs.control=chr->val_handle;
+        else if(!ble_uuid_cmp(&chr->uuid.u,&ancs_data_uuid.u))ancs.data=chr->val_handle;
+        return 0;
+    }
+    if(ancs.source&&ancs.control&&ancs.data){uint16_t end=ancs.data<ancs.source?ancs.source-1:ancs.end;ble_gattc_disc_all_dscs(conn,ancs.data,end,ancs_descriptor,NULL);}
+    return 0;
+}
+static int ancs_service(uint16_t conn,const struct ble_gatt_error *error,const struct ble_gatt_svc *svc,void *arg){
+    (void)arg;
+    if(!error->status&&svc){ancs.start=svc->start_handle;ancs.end=svc->end_handle;return 0;}
+    if(ancs.start)ble_gattc_disc_all_chrs(conn,ancs.start,ancs.end,ancs_characteristic,NULL);
+    return 0;
+}
+static void ancs_begin(uint16_t conn){
+    memset(&ancs,0,sizeof(ancs));
+    ble_gattc_disc_svc_by_uuid(conn,&ancs_uuid.u,ancs_service,NULL);
+}
 static void count_bonds(void){int n=0;ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC,&n);info.bonds=n;}
 static int cts_time(uint16_t conn,const struct ble_gatt_error *error,struct ble_gatt_attr *attr,void *arg){
     (void)conn;(void)arg;uint8_t data[10];uint16_t n=0;int64_t local;
-    if(error->status||!attr||ble_hs_mbuf_to_flat(attr->om,data,sizeof(data),&n)||!cts_local_ms(data,n,&local))return 0;
+    if(!attr){ancs_begin(conn);return 0;}
+    if(error->status||ble_hs_mbuf_to_flat(attr->om,data,sizeof(data),&n)||!cts_local_ms(data,n,&local))return 0;
     portENTER_CRITICAL(&hr_guard);
     cts_pending=(typeof(cts_pending)){.local_ms=local,.at_us=esp_timer_get_time(),.zone=cts_zone,.fresh=true};
     portEXIT_CRITICAL(&hr_guard);
@@ -247,6 +366,7 @@ static int cts_service(uint16_t conn,const struct ble_gatt_error *error,const st
     (void)arg;
     if(!error->status&&svc){cts_start=svc->start_handle;cts_end=svc->end_handle;return 0;}
     if(cts_start){cts_zone=INT_MIN;ble_gattc_read_by_uuid(conn,cts_start,cts_end,&local_info_uuid.u,cts_local,NULL);}
+    else ancs_begin(conn);
     return 0;
 }
 static int gap_event(struct ble_gap_event *event,void *arg){
@@ -286,7 +406,7 @@ static int gap_event(struct ble_gap_event *event,void *arg){
     case BLE_GAP_EVENT_DISCONNECT:
         management_ble_disconnect(event->disconnect.conn.conn_handle);
         if(event->disconnect.conn.conn_handle==incoming)subscribed=false;
-        if(event->disconnect.conn.conn_handle==incoming){incoming=BLE_HS_CONN_HANDLE_NONE;info.inbound_address[0]=0;info.encrypted=info.time_synced=false;}
+        if(event->disconnect.conn.conn_handle==incoming){incoming=BLE_HS_CONN_HANDLE_NONE;info.inbound_address[0]=0;info.encrypted=info.time_synced=info.notifications=false;memset(&ancs,0,sizeof(ancs));post_alert("",0,true,true);}
         if(event->disconnect.conn.conn_handle==pairing_conn){pairing_conn=BLE_HS_CONN_HANDLE_NONE;info.passkey=0;}
         if(event->disconnect.conn.conn_handle==outgoing){
             outgoing=BLE_HS_CONN_HANDLE_NONE;info.outbound_address[0]=info.outbound_name[0]=0;
@@ -313,6 +433,13 @@ static int gap_event(struct ble_gap_event *event,void *arg){
         return BLE_GAP_REPEAT_PAIRING_RETRY;
     }
     case BLE_GAP_EVENT_NOTIFY_RX:
+        if(event->notify_rx.conn_handle==incoming&&event->notify_rx.attr_handle&&
+           (event->notify_rx.attr_handle==ancs.source||event->notify_rx.attr_handle==ancs.data)){
+            uint8_t data[200];uint16_t n=0;
+            if(ble_hs_mbuf_to_flat(event->notify_rx.om,data,sizeof(data),&n))return 0;
+            if(event->notify_rx.attr_handle==ancs.source)ancs_source(data,n);else ancs_data(data,n);
+            break;
+        }
         if(event->notify_rx.conn_handle!=outgoing||event->notify_rx.attr_handle!=hr_value||!hr_wanted)return 0;
         {
             uint8_t data[3];uint16_t bpm;size_t n=OS_MBUF_PKTLEN(event->notify_rx.om);
@@ -422,8 +549,8 @@ static void host_task(void *arg){(void)arg;nimble_port_run();nimble_port_freerto
 void ble_service_init(badge_state_t *value){
     state=value;state->ble_connected=-1;
     const badge_ble_actions_t actions={.enable=enable,.scan=scan,.connect=connect_device,.disconnect=disconnect,.confirm=confirm,.forget=forget};badge_ui_ble_bind(&actions);
-    updates=xQueueCreate(1,sizeof(info));commands=xQueueCreate(8,sizeof(command_t));
-    int rc=updates&&commands?nimble_port_init():ESP_ERR_NO_MEM;
+    updates=xQueueCreate(1,sizeof(info));commands=xQueueCreate(8,sizeof(command_t));alerts=xQueueCreate(4,sizeof(alert_t));
+    int rc=updates&&commands&&alerts?nimble_port_init():ESP_ERR_NO_MEM;
     if(rc){info.enabled=false;info.error=rc;observed=info;badge_ui_ble_update(&info);return;}
     ble_svc_gap_init();ble_svc_gatt_init();
     ble_svc_gap_device_appearance_set(0x03C0);
@@ -463,6 +590,12 @@ void ble_service_poll(void){
     if(clock.fresh&&timetiles_set_clock(clock.local_ms+(esp_timer_get_time()-clock.at_us)/1000,clock.zone)){
         static bool told;if(!told){told=true;badge_ui_notice("已同步手机时间");}
         observed.time_synced=true;changed=true;
+    }
+    alert_t a;static uint32_t ringing;
+    while(alerts&&xQueueReceive(alerts,&a,0)==pdTRUE){
+        if(a.ended){if(ringing&&(!a.uid||a.uid==ringing)){ringing=0;badge_ui_alert("",0);}continue;}
+        if(a.call)ringing=a.uid;
+        badge_ui_sleep(false);badge_ui_alert(a.text,a.call?30000:4000);
     }
     if(changed)badge_ui_ble_update(&observed);
     if(refresh)badge_ui_refresh();
