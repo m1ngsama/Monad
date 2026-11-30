@@ -12,6 +12,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Notifications in a band along the bottom rim.
 - Functions panel as a dial: the wallpaper in a round window, with connection, apps and settings on an arc over the lower rim.
 - Iris animation for sleep and wake.
+- A rim progress ring that fills clockwise from 12 o'clock while a wallpaper uploads, hidden when the transfer ends, fails or is cancelled.
 - Swipe from the left edge to go back on every detail page.
 - Double tap the case while awake to return home.
 - Battery voltage, uptime and abnormal resets on the device page.
