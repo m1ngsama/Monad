@@ -18,6 +18,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Dragging past the first or last home page, or past a drawer's end, meets growing resistance and springs back on release.
 - Buttons shrink slightly while pressed and spring back on release.
 - Pair with an iPhone from Settings > Bluetooth: the badge shows the six-digit code to confirm, remembers up to three phones, and sets its clock and time zone from the phone.
+- iPhone notifications through ANCS: a black disc rises from the bottom rim with the app's colour, name, title and up to four lines of message, and slides away after 8 s or on a tap. Text uses an 18 px font with the 3755 common GB2312 characters; rarer characters are not shown.
 - Battery voltage, uptime and abnormal resets on the device page.
 - Bounded battery, temperature and reset log in NVS, with crashes kept separately.
 - `tools/badge_monitor.py` to watch the badge over USB and read the on-board log.
