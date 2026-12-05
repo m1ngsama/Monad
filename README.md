@@ -98,6 +98,12 @@ Monad ships as source; there are no release binaries yet.
    python -m esptool --chip esp32s3 -p <port> write-flash 0x10000 outputs/builds/<build>/firmware.bin
    ```
 
+   A badge flashed before the member card partition was added needs the partition table once as well. The application partition shrinks from 7 MB to 5 MB and the wallpaper partition does not move:
+
+   ```sh
+   python -m esptool --chip esp32s3 -p <port> write-flash 0x8000 outputs/builds/<build>/partitions.bin 0x10000 outputs/builds/<build>/firmware.bin
+   ```
+
 4. Read the on-board log.
 
    ```sh
