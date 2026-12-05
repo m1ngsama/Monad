@@ -57,6 +57,12 @@ pwsh -NoProfile -File firmware/usb_screen/build.ps1 -BuildVariant <名字> -Memb
 python -m esptool --chip esp32s3 -p <串口> write-flash 0x10000 outputs/builds/<构建目录>/firmware.bin
 ```
 
+加入社员卡分区之前烧录过的吧唧，还要补写一次分区表。应用分区由 7 MB 缩为 5 MB，壁纸分区位置不变：
+
+```sh
+python -m esptool --chip esp32s3 -p <串口> write-flash 0x8000 outputs/builds/<构建目录>/partitions.bin 0x10000 outputs/builds/<构建目录>/firmware.bin
+```
+
 读取板载日志：
 
 ```sh
