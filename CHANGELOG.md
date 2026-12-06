@@ -19,7 +19,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Buttons shrink slightly while pressed and spring back on release.
 - Pair with an iPhone from Settings > Bluetooth: the badge shows the six-digit code to confirm, remembers up to three phones, and sets its clock and time zone from the phone.
 - iPhone notifications through ANCS: a black disc rises from the bottom rim with the app's colour, name, title and up to four lines of message, and slides away after 8 s or on a tap. Text uses an 18 px font with the 3755 common GB2312 characters; rarer characters are not shown.
-- Member card from card.nbtca.space: long-press the card page to pair through the phone (OAuth device flow with a QR code), and the card syncs over Wi-Fi every 30 minutes. Front layers shift with tilt and a tap flips to the back. Cards live in a new 2 MB `card` partition.
+- Member card from card.nbtca.space: long-press the card page to pair through the phone (OAuth device flow with a QR code), and the card syncs over Wi-Fi every 30 minutes. Front layers shift with tilt and a tap flips to the back. Cards live in a new 2 MB `card` partition. Without Wi-Fi, Chrome on Android can bind the badge and send the card over Bluetooth; iPhones still need Wi-Fi.
 - Battery voltage, uptime and abnormal resets on the device page.
 - Bounded battery, temperature and reset log in NVS, with crashes kept separately.
 - `tools/badge_monitor.py` to watch the badge over USB and read the on-board log.

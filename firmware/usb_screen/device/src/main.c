@@ -295,6 +295,7 @@ static void receive(uint8_t type,const uint8_t *data,size_t n,void *ctx){
             else if(n==2&&data[0]==12&&data[1]==5)fluidbox_reset();
             else if(n>=2&&data[0]==13){if(!timetiles_command(data+1,n-1))return;}
             else if(n>=2&&n<64&&data[0]==14){char m[64];memcpy(m,data+1,n-1);m[n-1]=0;badge_ui_notice(m);} /* Show a toast with the given UTF-8 text. */
+            else if(n==2&&data[0]==15&&data[1]<=1)card_service_sheet(data[1]); /* Open or close the member card sheet, as a long press would. */
             else if(n!=0)return;
             if(runtime_snapshot(usb_snapshot,8192))send_packet(42,usb_snapshot,strlen(usb_snapshot));
             return;
