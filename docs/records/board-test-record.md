@@ -1778,3 +1778,7 @@ iPhone 通知（ANCS，2026-12-05，Monad）：加密和 CTS 对时完成后发�
 - 其他观察：一次蓝牙测试期间 USB 数分钟不回应，用户反馈屏幕正常可操作，随后自行恢复，原因未定位。多次刷机后 iPhone 长时间 encrypted=false，本轮没有确认通知与对时是否恢复。
 
 仍待测：安卓 Chrome 实机绑定与同步、网站经蓝牙下发令牌后吧唧联网同步、iPhone 与安卓同时连接时通知是否正常、帧率。TE 未接，不能据此保证无撕裂。本轮写入的仍是合成测试卡，吧唧社员页显示的是测试图形。
+
+社员卡真实配对（2026-12-06，Monad）：网站已部署，吧唧连 Wi-Fi `6-304-2.4G`。用户第一次长按绑定时，状态由 phase 1 变为 phase 5、错误 -1，吧唧没有拿到任何 HTTP 状态。本机 `POST /badge/pair` 返回 200，吧唧时钟为 UTC 2026-12-06 10:59，均正常。加入诊断后读回 `esp_http_client_open` 返回 0x7002（连接失败）、esp-tls 错误 -0x3000（X509 致命错误）；再临时挂接证书校验回调，读回第 2 层证书标志 0x08（不受信任），回调返回 -0x2700（证书校验失败）。原因是服务器发送的证书链为 WE1 → GTS Root R4（由 GlobalSign Root CA 交叉签名），精简证书集有 GTS Root R4 但没有 GlobalSign Root CA，默认配置不做交叉签名校验。开启 `CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_CROSS_SIGNED_VERIFY` 后（官方说明约多占 700 字节堆），只写应用区并通过哈希校验，临时回调已移除。
+
+复测由 USB 打开绑定面板并发起配对（诊断命令 41 [15,1] 与 [15,2]），USB 读回 phase 1 → 2（等待确认）。用户用手机扫码并在网站确认后，读回 bound=true，phase 4（同步中），随后 phase 0、generation 0 → 1、load=1、loaded=true、page=7，telemetry boot 127、复位原因 USB，无异常复位。真实配对、令牌与 Wi-Fi 下载通过。卡片外观、倾斜视差、翻面与帧率未经用户评价，仍待测；TE 未接，不能据此保证无撕裂。
