@@ -52,6 +52,7 @@ static badge_charge_t charge;
 void wifi_service_init(badge_state_t *state);
 void wifi_service_poll(void);
 void ble_service_init(badge_state_t *state);
+#include "card_service.h"
 void ble_service_poll(void);
 static jx_parser_t *parser;
 static uint8_t *packet;
@@ -294,6 +295,9 @@ static void receive(uint8_t type,const uint8_t *data,size_t n,void *ctx){
             else if(n==2&&data[0]==12&&data[1]==5)fluidbox_reset();
             else if(n>=2&&data[0]==13){if(!timetiles_command(data+1,n-1))return;}
             else if(n>=2&&n<64&&data[0]==14){char m[64];memcpy(m,data+1,n-1);m[n-1]=0;badge_ui_notice(m);} /* Show a toast with the given UTF-8 text. */
+            else if(n==2&&data[0]==15&&data[1]<=2){if(data[1]==2)card_service_pair();else card_service_sheet(data[1]);} /* Open or close the member card sheet as a long press would, or 2 to start pairing as its button does. */
+            else if(n==2&&data[0]==16&&data[1]<=1){motion_service_trace(data[1]);if(data[1])return;}
+            else if(n==1&&data[0]==17){uint8_t batch[512];size_t k=motion_service_trace_take(batch,sizeof(batch));send_packet(49,batch,k);return;}
             else if(n!=0)return;
             if(runtime_snapshot(usb_snapshot,8192))send_packet(42,usb_snapshot,strlen(usb_snapshot));
             return;
@@ -435,6 +439,7 @@ static void service_poll(lv_timer_t *timer){
         measured=runtime_begin();wifi_service_poll();runtime_end(MON_WIFI,measured);
         measured=runtime_begin();ble_service_poll();runtime_end(MON_BLE,measured);
         measured=runtime_begin();motion_service_poll();runtime_end(MON_MOTION,measured);
+        card_service_poll();
         /* Screen off: thumbnails and app results have no viewer, so 10 Hz keeps uploads and wake responsive. */
         static uint32_t wall_tick;bool wall_due=!badge_ui_is_asleep()||tick()-wall_tick>=100;
         if(wall_due){wall_tick=tick();measured=runtime_begin();wallpaper_service_poll();app_service_poll();runtime_end(MON_WALL,measured);}
@@ -494,7 +499,7 @@ void app_main(void){
     lv_timer_set_period(lv_display_get_refr_timer(display),16);
     lv_display_add_event_cb(display,probe_event,LV_EVENT_ALL,NULL);
     lv_obj_remove_style_all(lv_screen_active());lv_obj_remove_flag(lv_screen_active(),LV_OBJ_FLAG_SCROLLABLE);
-    badge_ui_create(lv_screen_active(),&state,save_settings);management_init(&state);telemetry_init();battery_init();motion_service_init();wifi_service_init(&state);ble_service_init(&state);wallpaper_service_init();app_service_init();timetiles_init();
+    badge_ui_create(lv_screen_active(),&state,save_settings);management_init(&state);telemetry_init();battery_init();motion_service_init();wifi_service_init(&state);ble_service_init(&state);card_service_init(&state);card_service_ui_init();wallpaper_service_init();app_service_init();timetiles_init();
     physical_touch_init();
     esp_lv_adapter_touch_config_t input=ESP_LV_ADAPTER_TOUCH_DEFAULT_CONFIG(display,&touch_handle);
     input.callbacks.custom_touch_read=adapter_touch;

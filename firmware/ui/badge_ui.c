@@ -1,6 +1,8 @@
 #include "badge_ui.h"
 #include "battery_policy.h"
 #include "rim_math.h"
+#include "notification_style.h"
+#include "member_card.h"
 #include "apps.h"
 #include "ui_transition_cache.h"
 #include "ui_transition_compositor.h"
@@ -67,6 +69,9 @@ static bool sleeping,connected,wall_pending,applying;
 static badge_battery_t battery={.level=-1};
 static int battery_drawn=-2,charge_shown=-1,charge_drawn=-1,rim_drawn=-1;
 static uint32_t toast_until,status_until,applied_until;
+static void notification_hide(void);
+static void (*card_hold)(void);
+static uint32_t notification_until;
 static lv_obj_t *slider_tail[2];
 static float tail_value[2],tail_from[2],tail_target[2];
 static uint32_t tail_at[2];
@@ -442,6 +447,7 @@ static void tick(lv_timer_t *t){
     }
     if(applied_until&&(int32_t)(now-applied_until)>=0){applied_until=0;if(current==2)badge_ui_page(0,true);}
     if(toast_until&&(int32_t)(now-toast_until)>=0){toast_until=0;shown(toast,false);}
+    if(notification_until&&(int32_t)(now-notification_until)>=0)notification_hide();
     if(battery.pending&&!toast_until&&!badge_ui_transition_active()&&!ui_transition_cache_direct_active()){
         badge_ui_notice("电量低，请充电");toast_until=now+5000;battery.pending=false;
     }
@@ -486,6 +492,47 @@ void badge_ui_notice(const char *m){if(!toast)return;
     int span=(int)(size.x*57.29578f/TOAST_R)+16;if(span>120)span=120;
     lv_arc_set_bg_angles(toast_band,90-span/2,90+span/2);
     shown(toast,true);lv_obj_move_foreground(toast);toast_until=lv_tick_get()+2200;wallpaper_playback();}
+/* Phone notification, after the Apple Watch short look: a black disc rises from the bottom rim
+ * with the app's colour disc on top. Moving the object, not its opacity, avoids a full-screen layer. */
+static lv_obj_t *notification,*notification_icon,*notification_initial,*notification_app,*notification_title,*notification_message;
+static void notification_y(void *o,int32_t y){lv_obj_set_y(o,y);}
+static void notification_gone(lv_anim_t *a){(void)a;shown(notification,false);wallpaper_playback();}
+static void notification_slide(bool in){
+    lv_anim_delete(notification,notification_y);
+    if(s->reduced_motion){lv_obj_set_y(notification,0);if(!in)notification_gone(NULL);return;}
+    lv_anim_t a;lv_anim_init(&a);lv_anim_set_var(&a,notification);lv_anim_set_exec_cb(&a,notification_y);
+    lv_anim_set_values(&a,lv_obj_get_y(notification),in?0:360);lv_anim_set_duration(&a,in?320:220);
+    lv_anim_set_path_cb(&a,in?lv_anim_path_ease_out:lv_anim_path_ease_in);
+    if(!in)lv_anim_set_completed_cb(&a,notification_gone);
+    lv_anim_start(&a);
+}
+static void notification_hide(void){
+    if(!notification_until)return;
+    notification_until=0;notification_slide(false);
+}
+static void notification_clicked(lv_event_t *e){(void)e;notification_hide();}
+void badge_ui_notification(const ancs_notice_t *n){
+    if(!notification){
+        notification=box(lv_layer_top(),0,360,360,360,0x000000,LV_RADIUS_CIRCLE);lv_obj_add_flag(notification,LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(notification,notification_clicked,LV_EVENT_SHORT_CLICKED,NULL);
+        notification_icon=box(notification,152,34,56,56,0,LV_RADIUS_CIRCLE);
+        notification_initial=center(notification_icon,"",0,0,56,&font_notice,0xFFFFFF);lv_obj_center(notification_initial);
+        notification_app=center(notification,"",80,100,200,&font_notice,0);
+        notification_title=center(notification,"",50,136,260,&font_notice,0xFFFFFF);
+        notification_message=center(notification,"",46,166,268,&font_notice,0x9A9AA0);
+        lv_label_set_long_mode(notification_message,LV_LABEL_LONG_MODE_DOTS);lv_obj_set_height(notification_message,4*23);
+        lv_obj_set_style_text_line_space(notification_message,2,0);
+        center(notification,"轻点关闭",120,290,120,&font_notice,0x48484A);
+    }
+    notification_style_t style=notification_style(n->app,n->category);
+    char initial[5]={0};memcpy(initial,style.name,notification_initial_bytes(style.name));
+    lv_obj_set_style_bg_color(notification_icon,lv_color_hex(style.color),0);lv_label_set_text(notification_initial,initial);
+    lv_label_set_text(notification_app,style.name);lv_obj_set_style_text_color(notification_app,lv_color_hex(style.color),0);
+    lv_label_set_text(notification_title,n->title[0]?n->title:style.name);lv_label_set_text(notification_message,n->message);
+    bool showing=notification_until!=0;
+    shown(notification,true);lv_obj_move_foreground(notification);notification_until=lv_tick_get()+8000;wallpaper_playback();
+    if(!showing)notification_slide(true);
+}
 static void commit_gallery(int to){
     applied_until=0;int direction=to>selection?1:to<selection?-1:0;
     if(!direction)return;
@@ -530,6 +577,8 @@ static void drag_event(lv_event_t *e){
             if(elapsed)drag.velocity=.6f*drag.velocity+.4f*((drag.owner==3?-(p.x-drag.last_x)/360.f:-(p.y-drag.last_y)/360.f)*1000.f/elapsed);
         }
         drag.last_x=p.x;drag.last_y=p.y;drag.time=now;
+    }else if(code==LV_EVENT_LONG_PRESSED&&drag.down&&!drag.moved&&owner==0&&display_index&&card_hold){
+        drag.moved=true;card_hold(); /* swallow the release so it neither flips the card nor opens the menu */
     }else if(code==LV_EVENT_RELEASED&&drag.down){
         drag.down=false;if(now-drag.time>100||code==LV_EVENT_PRESS_LOST)drag.velocity=0;
         if(drag.moved&&drag.owner!=0){
@@ -538,7 +587,7 @@ static void drag_event(lv_event_t *e){
             layout();
         }else {
             target(&display_motion,display_motion.target,true);target(&drawer_motion,drawer_motion.target,true);
-            if(!drag.moved&&owner==0&&code==LV_EVENT_RELEASED){shown(status,lv_obj_has_flag(status,LV_OBJ_FLAG_HIDDEN));status_until=lv_tick_get()+3000;}
+            if(!drag.moved&&owner==0&&code==LV_EVENT_RELEASED&&!(display_index&&member_card_flip(s->reduced_motion))){shown(status,lv_obj_has_flag(status,LV_OBJ_FLAG_HIDDEN));status_until=lv_tick_get()+3000;}
         }
     }
 }
@@ -659,6 +708,9 @@ static void inscribe(lv_obj_t *p,const char *value,int middle,bool top){
     lv_arclabel_set_text_vertical_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);lv_arclabel_set_text_horizontal_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);
     lv_arclabel_set_angle_start(o,middle-80);lv_arclabel_set_angle_size(o,160);
 }
+static lv_obj_t *member_hint;
+/* The medallion is what the member page shows without a card. A personal build names its owner; the shared build
+   shows the association, never somebody else's name. */
 static void medallion(lv_obj_t *p){
     const uint32_t gilt=0xBFD5F4;
     lv_obj_set_style_bg_color(p,lv_color_hex(0x124689),0);
@@ -667,12 +719,19 @@ static void medallion(lv_obj_t *p){
     for(int side=0;side<2;side++){lv_obj_t *d=box(p,side?334:20,177,6,6,gilt,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(d,200,0);}
     lv_obj_t *mark=lv_image_create(p);lv_image_set_src(mark,&badge_logo);lv_image_set_pivot(mark,0,0);lv_image_set_scale(mark,112);
     lv_obj_set_pos(mark,147,62);lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
-    bool long_name=strlen(CABADGE_MEMBER_NAME)>5;
-    lv_obj_t *name=center(p,CABADGE_MEMBER_NAME,55,long_name?160:148,250,long_name?&font36:&font56,0xFFFFFF);
+    const char *owner=*CABADGE_MEMBER_NAME?CABADGE_MEMBER_NAME:"NBTCA";
+    bool long_name=strlen(owner)>5;
+    lv_obj_t *name=center(p,owner,55,long_name?160:148,250,long_name?&font36:&font56,0xFFFFFF);
     if(long_name)lv_obj_set_style_text_letter_space(name,-2,0);
     lv_obj_t *rule=box(p,150,226,60,1,gilt,0);lv_obj_set_style_bg_opa(rule,120,0);
     center(p,"计算机协会",80,238,200,&font18,0xE0ECFF);
+    member_hint=center(p,"长按绑定社员卡",60,270,240,&font_notice,0x8FA9CF);
 }
+void badge_ui_member_hint(const char *text){
+    if(!member_hint||!strcmp(lv_label_get_text(member_hint),text))return;
+    lv_label_set_text(member_hint,text);ui_transition_cache_invalidate(home[1]);
+}
+void badge_ui_card_hold(void (*hold)(void)){card_hold=hold;}
 void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
     s=state;save_settings=save;current=0;display_index=0;selection=0;connected=!state->live;
     root=box(parent,0,0,360,360,0,0);
@@ -681,7 +740,7 @@ void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){
 #endif
     for(int i=0;i<2;i++){home[i]=box(root,i*360,0,360,360,0xE7EDF5,0);draggable(home[i],0);}
     photo=lv_image_create(home[0]);lv_image_set_src(photo,NULL);shown(photo,false);lv_obj_remove_flag(photo,LV_OBJ_FLAG_CLICKABLE);
-    medallion(home[1]);
+    medallion(home[1]);member_card_create(home[1]);
     /* Keep real widgets: the shared transition cache owns the only raster copy. */
     status=box(root,80,246,200,80,UI_SURFACE,24);button(status,"控制",10,18,85,44,go,8);button(status,"功能",105,18,85,44,go,1);shown(status,false);
     for(int i=0;i<2;i++){drawers[i]=box(root,0,i?360:-360,360,360,UI_BG,0);draggable(drawers[i],i?1:-1);shown(drawers[i],false);}
@@ -954,7 +1013,7 @@ void badge_ui_sleep_now(bool asleep){
         if(current==8)badge_ui_page(display_index?7:0,false);
     }
     sleeping=asleep;wallpaper_playback();badge_ui_perf_enable(perf_enabled);shown(sleep_cover,asleep);
-    if(asleep){lv_obj_move_foreground(sleep_cover);shown(toast,false);shown(status,false);}
+    if(asleep){lv_obj_move_foreground(sleep_cover);shown(toast,false);shown(status,false);notification_until=0;if(notification){lv_anim_delete(notification,notification_y);shown(notification,false);}}
     last_tick=lv_tick_get();
 }
 bool badge_ui_is_asleep(void){return sleeping;}
@@ -975,7 +1034,7 @@ static void wallpaper_playback(void){
     extern int badge_panels_cache_page(void);
     bool visible=eaf_active&&!sleeping&&current==0&&display_motion.value==0&&drawer_motion.value==0&&drawer_motion.target==0
         &&!display_motion.moving&&!detail_motion.moving&&!drawer_motion.moving&&!(drag.down&&drag.moved)&&!perf_enabled&&lv_obj_has_flag(status,LV_OBJ_FLAG_HIDDEN)&&lv_obj_has_flag(toast,LV_OBJ_FLAG_HIDDEN)
-        &&!direct_external&&badge_panels_cache_page()<0;
+        &&(!notification||lv_obj_has_flag(notification,LV_OBJ_FLAG_HIDDEN))&&!direct_external&&badge_panels_cache_page()<0;
     bool moving=display_motion.moving||drawer_motion.moving||detail_motion.moving||(drag.down&&drag.moved&&drag.owner);
     if(eaf_active&&moving){wallpaper_freeze();return;}
     if(visible&&!ui_transition_cache_direct_active()&&!eaf_prewarm){

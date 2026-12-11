@@ -1,5 +1,6 @@
 #include "ui/badge_ui.h"
 #include "ui/apps.h"
+#include "ui/member_card.h"
 #include "ui/fluidbox.h"
 #include "ui/timetiles.h"
 #include "ui/motion.h"
@@ -52,6 +53,18 @@ void motion_service_init(void){
     }
     read_reg(0x26,&ctrl1,1); /* Initialize HPF reference; does not remove gravity from XYZ. */
 }
+/* Raw samples for posture research, drained over USB in batches; nothing is kept unless asked for. */
+static struct {int16_t xyz[3];uint16_t ms;} trace[64];
+static unsigned trace_head,trace_count;
+static bool tracing;
+void motion_service_trace(bool on){tracing=on;trace_head=trace_count=0;}
+size_t motion_service_trace_take(uint8_t *out,size_t size){
+    size_t n=0;
+    while(trace_count&&n+8<=size){
+        unsigned i=(trace_head+64-trace_count)%64;memcpy(out+n,&trace[i],8);n+=8;trace_count--;
+    }
+    return n;
+}
 void motion_service_poll(void){
     if(!ready)return;
     static uint32_t previous;
@@ -77,6 +90,7 @@ void motion_service_poll(void){
     for(int i=0;i<3;i++)raw[i]=(int16_t)(bytes[1+i*2]|((uint16_t)bytes[2+i*2]<<8))/16;
     int16_t xyz[3]={raw[SCREEN_X_AXIS]*SCREEN_X_SIGN,raw[SCREEN_Y_AXIS]*SCREEN_Y_SIGN,raw[2]*SCREEN_Z_SIGN};
     samples++;last_sample=now;
+    if(tracing){trace[trace_head]=(typeof(trace[0])){{xyz[0],xyz[1],xyz[2]},(uint16_t)now};trace_head=(trace_head+1)%64;if(trace_count<64)trace_count++;}
     fluidbox_motion(xyz,true);
     timetiles_motion(xyz,true);
     bool asleep=badge_ui_is_asleep();
@@ -87,6 +101,7 @@ void motion_service_poll(void){
     if(events&MOTION_SHAKE){shakes++;if(!asleep)timetiles_shake();}
     if(events&MOTION_DOUBLE_TAP){taps++;if(!asleep)badge_ui_tap_home();}
     badge_apps_motion(detector.gravity[0]/1000.f,detector.gravity[1]/1000.f,(events&MOTION_SHAKE)!=0,true);
+    member_card_motion(detector.gravity[0]/1000.f,detector.gravity[1]/1000.f,true);
     if(!asleep&&pending_face_sleep&&!badge_ui_transition_active()){
         pending_face_sleep=false;automatic_sleep=true;face_sleeps++;badge_ui_sleep(true);
     }else if(asleep&&automatic_sleep&&(events&MOTION_FACE_UP)){

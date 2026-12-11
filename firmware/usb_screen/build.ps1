@@ -1,6 +1,6 @@
 param(
     [string]$BuildVariant = '',
-    [AllowEmptyString()][string]$MemberName = 'Egger',
+    [AllowEmptyString()][string]$MemberName = '',
     [switch]$ConfigurationOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -12,8 +12,9 @@ if ($baseVersion -notmatch '^\d+\.\d+\.\d+(?:-[a-z0-9-]+)?$') { throw 'Invalid f
 if ($BuildVariant -and ($BuildVariant -cnotmatch '^[a-z0-9][a-z0-9-]{0,47}$' -or $BuildVariant -match '^(default|con|prn|aux|nul|com[0-9]|lpt[0-9])$')) { throw 'Use a safe lowercase build variant (1..48 letters, digits, hyphens).' }
 $version = if ($BuildVariant) { $baseVersion + '-' + $BuildVariant } else { $baseVersion }
 if ($version.Length -gt 31) { throw 'The version including BuildVariant must fit the ESP-IDF 31-byte version limit.' }
-if ($MemberName -notmatch '^[\x20-\x21\x23-\x5b\x5d-\x7e]{1,32}$' -or -not $MemberName.Trim()) { throw 'MemberName must be 1..32 printable ASCII characters without quotes or backslashes.' }
-if ($MemberName -cne 'Egger' -and -not $BuildVariant) { throw 'A custom member requires an explicit BuildVariant.' }
+# The shared build names nobody: its member page shows the association until a card is bound.
+if ($MemberName -and ($MemberName -notmatch '^[\x20-\x21\x23-\x5b\x5d-\x7e]{1,32}$' -or -not $MemberName.Trim())) { throw 'MemberName must be 1..32 printable ASCII characters without quotes or backslashes.' }
+if ($MemberName -and -not $BuildVariant) { throw 'A custom member requires an explicit BuildVariant.' }
 if ($env:CABADGE_EAF_INTERPOLATE -eq '1' -and $env:CABADGE_EAF_EMOTE -eq '1') { throw 'Interpolation experiment requires the Direct EAF backend.' }
 $flags = [ordered]@{}
 foreach ($name in 'CABADGE_DISPLAY_PERF','CABADGE_EAF_EMOTE','CABADGE_EAF_INTERPOLATE','CABADGE_TRANSITION_CACHE_DEBUG') { $flags[$name] = ([Environment]::GetEnvironmentVariable($name) -eq '1') }
@@ -46,7 +47,7 @@ New-Item -ItemType Directory -Force -Path $env:TEMP,$stage,(Join-Path $stage 'sr
 # One manifest owns both staging and the recorded input fingerprints.
 $copy = [ordered]@{}
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'device') -File -Recurse | Sort-Object FullName) { $copy[$file.FullName] = [IO.Path]::GetRelativePath((Join-Path $PSScriptRoot 'device'),$file.FullName) }
-foreach ($name in 'ui_transition_cache.c','ui_transition_cache.h','ui_transition_compositor.c','ui_transition_compositor.h','badge_ui.c','badge_ui.h','heart_rate.h','battery_policy.h','charge_policy.h','cts_time.h','rim_math.h','wifi_panel.c','assets.c','apps.c','apps.h','motion.h','miner.c','miner.h','app_assets.c','grok.c','grok.h','grok_data.h','fluidbox.c','fluidbox.h','timetiles.c','timetiles.h') { $copy[(Join-Path $firmware "ui\$name")] = "src\ui\$name" }
+foreach ($name in 'ui_transition_cache.c','ui_transition_cache.h','ui_transition_compositor.c','ui_transition_compositor.h','badge_ui.c','badge_ui.h','heart_rate.h','battery_policy.h','charge_policy.h','cts_time.h','ancs_parse.h','notification_style.h','notice_font.c','card_bundle.h','card_transfer.h','member_card.c','member_card.h','rim_math.h','wifi_panel.c','assets.c','apps.c','apps.h','motion.h','miner.c','miner.h','app_assets.c','grok.c','grok.h','grok_data.h','fluidbox.c','fluidbox.h','timetiles.c','timetiles.h') { $copy[(Join-Path $firmware "ui\$name")] = "src\ui\$name" }
 foreach ($directory in 'timetiles','fluidbox') {
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $firmware "ui\$directory") -File -Recurse | Sort-Object FullName) { $copy[$file.FullName] = 'src\ui\' + [IO.Path]::GetRelativePath((Join-Path $firmware 'ui'),$file.FullName) }
 }

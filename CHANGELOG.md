@@ -18,6 +18,9 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Dragging past the first or last home page, or past a drawer's end, meets growing resistance and springs back on release.
 - Buttons shrink slightly while pressed and spring back on release.
 - Pair with an iPhone from Settings > Bluetooth: the badge shows the six-digit code to confirm, remembers up to three phones, and sets its clock and time zone from the phone.
+- iPhone notifications through ANCS: a black disc rises from the bottom rim with the app's colour, name, title and up to four lines of message, and slides away after 8 s or on a tap. Text uses an 18 px font with the 3755 common GB2312 characters; rarer characters are not shown.
+- Member card from card.nbtca.space: long-press the card page to pair through the phone (OAuth device flow with a QR code), and the card syncs over Wi-Fi every 30 minutes. Front layers shift with tilt and a tap flips to the back. Cards live in a new 2 MB `card` partition. Without Wi-Fi, Chrome on Android can bind the badge and send the card over Bluetooth; iPhones still need Wi-Fi.
+- USB commands 16 and 17 record and read raw accelerometer samples for posture research.
 - Battery voltage, uptime and abnormal resets on the device page.
 - Bounded battery, temperature and reset log in NVS, with crashes kept separately.
 - `tools/badge_monitor.py` to watch the badge over USB and read the on-board log.
@@ -27,6 +30,8 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 
 ### Changed
 
+- The shared build no longer names a member. Its medallion reads NBTCA, the stored card is decoded shortly after boot so the first swipe shows it, and the line under the medallion follows the card state.
+- A member card download retries a read that times out up to six times before failing.
 - Transitions are sent in 24-row bands from a worker pinned to core 0, raising drawer and card transitions from about 46 to 51 fps at the same 40 MHz panel clock.
 - While the screen is off, the accelerometer is read every 40 ms and wallpaper and app services every 100 ms, halving LVGL load on core 1.
 - After two minutes asleep, Wi-Fi and BLE advertising pause and resume on wake.
@@ -34,10 +39,14 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Font regeneration reuses committed glyphs byte for byte.
 - The TLS root bundle uses the ESP-IDF common set, 38 major authorities including ISRG for BlueMap, instead of all 145; the bundle shrinks from about 68 KB to 17 KB.
 - The 36 and 56 px display fonts carry only printable ASCII, since they only draw member names and the product name. The firmware image shrinks by 0.4 to 1.2 MB depending on the member name length.
+- The application partition is 5 MB instead of 7 MB to make room for the card partition. Badges flashed earlier need `partitions.bin` written once.
+- Synced with upstream CABadge `main` on 2026-12-11, which brings the WPA2 wallpaper hotspot with a random password, faster touch tracking and the V2.1 manufacturing documents. Text files are stored with LF as upstream does.
 - Repository layout: `firmware-v7/` is now `firmware/`, and `docs/` is split into `guide/`, `design/`, `records/` and `releases/` with English file names.
 
 ### Fixed
 
+- The badge's HTTP server answered requests addressed to any host name, so a web page could reach it through DNS rebinding. It now rejects requests whose `Host` is not the badge.
+- A firmware build silently skipped the EAF allocator patch when it no longer applied; the build now fails instead.
 - Back buttons could be covered by page content, leaving the wallpaper page with no way back.
 - The brightness dial captured every touch in the control center, so the drawer could not close.
 - The device page health line was clipped by the settings viewport.

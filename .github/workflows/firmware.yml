@@ -50,7 +50,7 @@ jobs:
         run: |
           $build = Get-ChildItem outputs/builds -Directory -Recurse -Filter 'cabadge-*' | Sort-Object LastWriteTime | Select-Object -Last 1
           $bin = Get-Item (Join-Path $build.FullName 'firmware.bin')
-          $limit = 7340032
+          $limit = 5242880
           "Firmware image: {0:N0} bytes of {1:N0} ({2:P1})" -f $bin.Length, $limit, ($bin.Length / $limit) | Tee-Object -Variable line
           "### Firmware build`n`n$line" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
           if ($bin.Length -gt $limit) { throw 'Firmware no longer fits the application partition.' }

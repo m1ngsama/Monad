@@ -38,7 +38,7 @@ version 是当前构建嵌入的固件版本；reference_release 是已经发布
 # 只读解析配置，不创建暂存、不编译
 pwsh -NoProfile -File firmware/usb_screen/build.ps1 -ConfigurationOnly
 
-# 通用版本保持 Egger；定制构建必须命名，使用独立输出
+# 通用版本不带姓名，社员页显示协会徽章；定制构建必须命名，使用独立输出
 pwsh -NoProfile -File firmware/usb_screen/build.ps1 -BuildVariant m1ngsama -MemberName m1ngsama
 ```
 

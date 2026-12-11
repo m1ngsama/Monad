@@ -5,6 +5,8 @@
 #include "ui/apps.h"
 #include "eaf_wallpaper.h"
 #include "wallpaper_service.h"
+#include "card_service.h"
+#include "ui/member_card.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -104,6 +106,7 @@ static void make_snapshot(void){
     boolean(b,"enabled",ble.enabled);boolean(b,"advertising",ble.advertising);boolean(b,"scanning",ble.scanning);boolean(b,"connecting",ble.connecting);
     string(b,"incoming",ble.inbound?ble.inbound_address:"");string(b,"outgoing",ble.outbound?ble.outbound_address:"");number(b,"error",ble.error);
     number(b,"bonds",ble.bonds);boolean(b,"encrypted",ble.encrypted);boolean(b,"pairing",ble.passkey!=0);boolean(b,"time_synced",ble.time_synced);
+    boolean(b,"notifications",ble.notifications);number(b,"notices",ble.notices);number(b,"notification_errors",ble.notification_errors);number(b,"notification_error",ble.notification_error);
     cJSON *devices=cJSON_AddArrayToObject(b,"devices");
     for(int i=0;i<ble.count;i++){
         badge_ble_device_t *d=&ble.devices[i];cJSON *item=cJSON_CreateObject();char addr[13];
@@ -112,6 +115,10 @@ static void make_snapshot(void){
         number(item,"rssi",d->rssi);boolean(item,"connectable",d->connectable);boolean(item,"heart_rate",d->heart_rate);cJSON_AddItemToArray(devices,item);
     }
     badge_heart_rate_t hr;ble_service_heart_rate_snapshot(&hr);
+    card_status_t card;card_service_status(&card);cJSON *member=cJSON_AddObjectToObject(root,"card");
+    number(member,"phase",card.phase);number(member,"error",card.error);boolean(member,"bound",card.bound);
+    number(member,"generation",card.generation);number(member,"load",card_service_load_result());
+    boolean(member,"loaded",member_card_loaded());{uint32_t got,size;card_service_rx(&got,&size);number(member,"rx",got);number(member,"rx_size",size);}{int e[3];card_service_net_error(e);number(member,"net",e[0]);number(member,"tls",e[1]);number(member,"tls_flags",e[2]);}number(member,"page",badge_ui_current_page());
     cJSON *heart=cJSON_AddObjectToObject(root,"heart_rate");
     string(heart,"status",badge_hr_status_name(hr.status));boolean(heart,"connected",hr.status==BADGE_HR_CONNECTED);
     boolean(heart,"stale",hr.stale);string(heart,"device_name",hr.device_name);string(heart,"device_address",hr.device_address);
