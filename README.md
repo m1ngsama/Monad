@@ -135,7 +135,7 @@ Build flags and host tests are described in the [build guide](docs/guide/build.m
 
 ## Relationship to upstream
 
-Monad tracks [nbtca/CABadge](https://github.com/nbtca/CABadge) `main` and was last synced on 2026-12-11. Fixes and general improvements go back upstream as separate pull requests, and personal design choices such as the rim controls, medallion and iris stay here. Open upstream pull requests:
+Monad tracks [nbtca/CABadge](https://github.com/nbtca/CABadge) `main` and was last synced on 2026-12-11. Fixes and general improvements go back upstream as separate pull requests, and personal design choices such as the rim controls, medallion and iris stay here. Merged into upstream on 2026-12-11:
 
 | Pull request | Change |
 | --- | --- |
@@ -145,7 +145,7 @@ Monad tracks [nbtca/CABadge](https://github.com/nbtca/CABadge) `main` and was la
 | [#20](https://github.com/nbtca/CABadge/pull/20) | Reproducible fonts, locked components, smaller TLS bundle |
 | [#21](https://github.com/nbtca/CABadge/pull/21) | Edge swipe back, double tap home, rubber-band edges |
 | [#22](https://github.com/nbtca/CABadge/pull/22) | iPhone pairing, clock and notifications |
-| [#23](https://github.com/nbtca/CABadge/pull/23) | Member card from card.nbtca.space (stacked on #22) |
+| [#23](https://github.com/nbtca/CABadge/pull/23) | Member card from card.nbtca.space |
  Hardware suggestions for the next board revision are collected in [#10](https://github.com/m1ngsama/Monad/issues/10).
 
 ## Documentation
