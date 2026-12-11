@@ -1,9 +1,14 @@
 """Subset OFL Noto Sans SC and rasterize the existing association mark."""
+import argparse
 from pathlib import Path
 import re
 from PIL import Image, ImageFont, ImageDraw
 
 ROOT=Path(__file__).resolve().parent
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output-dir',type=Path,default=ROOT,
+                    help='Write ui/assets.c and resources/wallpapers/ under this directory.')
+output=parser.parse_args().output_dir
 chars=set(chr(c) for c in range(32,127))
 for path in [ROOT/'ui/badge_ui.c', ROOT/'ui/wifi_panel.c', ROOT/'usb_screen/device/src/wifi_service.c', ROOT/'usb_screen/device/src/ble_service.c', ROOT/'usb_screen/device/src/wallpaper_service.c', ROOT/'usb_screen/device/src/main.c']:
     chars.update(c for c in path.read_text(encoding='utf-8') if 127<ord(c)<65535)
@@ -16,8 +21,8 @@ for path in [ROOT/'ui/grok.c', ROOT/'ui/grok_data.h']:
     grok_chars.update(c for c in path.read_text(encoding='utf-8') if 127<ord(c)<65535)
 display_chars=set(chr(c) for c in range(32,127))
 chars=sorted(chars,key=ord)
-target=ROOT/'ui/assets.c'
-committed=target.read_text(encoding='utf-8') if target.exists() else ''
+committed_path=ROOT/'ui/assets.c'
+committed=committed_path.read_text(encoding='utf-8') if committed_path.exists() else ''
 
 def committed_glyphs(stem):
     """Reuse committed glyphs byte for byte: Pillow releases rasterize the same font differently."""
@@ -85,11 +90,13 @@ for name,asset in [('badge_ribbons',ribbons),('badge_wallpaper',wallpaper)]:
     for r,g,b in zip(rgb[0::3],rgb[1::3],rgb[2::3]):
         value=((r>>3)<<11)|((g>>2)<<5)|(b>>3)
         raw.extend((value&255,value>>8))
-    resources=ROOT/'resources/wallpapers'
+    resources=output/'resources/wallpapers'
     resources.mkdir(parents=True,exist_ok=True)
     (resources/(name+'.rgb565')).write_bytes(raw)
 
+target=output/'ui/assets.c'
+target.parent.mkdir(parents=True,exist_ok=True)
 content=''.join(out)
 if not target.exists() or target.read_text(encoding='utf-8')!=content:
-    target.write_text(content,encoding='utf-8')
+    target.write_text(content,encoding='utf-8',newline='\n')
 print('Generated fonts and logo:',len(chars),'glyphs per size')
