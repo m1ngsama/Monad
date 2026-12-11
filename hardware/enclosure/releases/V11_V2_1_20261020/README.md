@@ -20,6 +20,10 @@
 
 大型 CAD 包首选从[两件打印方案 Release](https://github.com/nbtca/CABadge/releases/tag/enclosure-v11-cup-button-20261029)下载；[仓库内模型包](cad/README.md)与其对应。
 
+CAD ZIP 仅由上述 GitHub Release 附件分发；仓库保留可打印 STL、历史资料与校验证据。
+核对附件运行 `python tools/release/external_artifacts.py`（需联网）。
+本目录 `SHA256SUMS.txt` 校验仓库内快照，Release 自带校验表核对附件。
+
 ## 当前按钮 R2
 
 当前按帽沿用已发布 R2：按面 9.6 × 2.6 mm，杯壳原孔 10.4 × 3.4 mm，按面单边名义间隙 0.4 mm。CAD 参考位置的曲面名义外凸为 1.6 mm，属于设计尺寸。
