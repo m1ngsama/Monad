@@ -1,6 +1,6 @@
 param(
     [string]$BuildVariant = '',
-    [AllowEmptyString()][string]$MemberName = 'Egger',
+    [AllowEmptyString()][string]$MemberName = '',
     [switch]$ConfigurationOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -12,8 +12,9 @@ if ($baseVersion -notmatch '^\d+\.\d+\.\d+(?:-[a-z0-9-]+)?$') { throw 'Invalid f
 if ($BuildVariant -and ($BuildVariant -cnotmatch '^[a-z0-9][a-z0-9-]{0,47}$' -or $BuildVariant -match '^(default|con|prn|aux|nul|com[0-9]|lpt[0-9])$')) { throw 'Use a safe lowercase build variant (1..48 letters, digits, hyphens).' }
 $version = if ($BuildVariant) { $baseVersion + '-' + $BuildVariant } else { $baseVersion }
 if ($version.Length -gt 31) { throw 'The version including BuildVariant must fit the ESP-IDF 31-byte version limit.' }
-if ($MemberName -notmatch '^[\x20-\x21\x23-\x5b\x5d-\x7e]{1,32}$' -or -not $MemberName.Trim()) { throw 'MemberName must be 1..32 printable ASCII characters without quotes or backslashes.' }
-if ($MemberName -cne 'Egger' -and -not $BuildVariant) { throw 'A custom member requires an explicit BuildVariant.' }
+# The shared build names nobody: its member page shows the association until a card is bound.
+if ($MemberName -and ($MemberName -notmatch '^[\x20-\x21\x23-\x5b\x5d-\x7e]{1,32}$' -or -not $MemberName.Trim())) { throw 'MemberName must be 1..32 printable ASCII characters without quotes or backslashes.' }
+if ($MemberName -and -not $BuildVariant) { throw 'A custom member requires an explicit BuildVariant.' }
 if ($env:CABADGE_EAF_INTERPOLATE -eq '1' -and $env:CABADGE_EAF_EMOTE -eq '1') { throw 'Interpolation experiment requires the Direct EAF backend.' }
 $flags = [ordered]@{}
 foreach ($name in 'CABADGE_DISPLAY_PERF','CABADGE_EAF_EMOTE','CABADGE_EAF_INTERPOLATE','CABADGE_TRANSITION_CACHE_DEBUG') { $flags[$name] = ([Environment]::GetEnvironmentVariable($name) -eq '1') }

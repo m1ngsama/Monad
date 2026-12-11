@@ -705,6 +705,9 @@ static void inscribe(lv_obj_t *p,const char *value,int middle,bool top){
     lv_arclabel_set_text_vertical_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);lv_arclabel_set_text_horizontal_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);
     lv_arclabel_set_angle_start(o,middle-80);lv_arclabel_set_angle_size(o,160);
 }
+static lv_obj_t *member_hint;
+/* The medallion is what the member page shows without a card. A personal build names its owner; the shared build
+   shows the association, never somebody else's name. */
 static void medallion(lv_obj_t *p){
     const uint32_t gilt=0xBFD5F4;
     lv_obj_set_style_bg_color(p,lv_color_hex(0x124689),0);
@@ -713,12 +716,17 @@ static void medallion(lv_obj_t *p){
     for(int side=0;side<2;side++){lv_obj_t *d=box(p,side?334:20,177,6,6,gilt,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(d,200,0);}
     lv_obj_t *mark=lv_image_create(p);lv_image_set_src(mark,&badge_logo);lv_image_set_pivot(mark,0,0);lv_image_set_scale(mark,112);
     lv_obj_set_pos(mark,147,62);lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
-    bool long_name=strlen(CABADGE_MEMBER_NAME)>5;
-    lv_obj_t *name=center(p,CABADGE_MEMBER_NAME,55,long_name?160:148,250,long_name?&font36:&font56,0xFFFFFF);
+    const char *owner=*CABADGE_MEMBER_NAME?CABADGE_MEMBER_NAME:"NBTCA";
+    bool long_name=strlen(owner)>5;
+    lv_obj_t *name=center(p,owner,55,long_name?160:148,250,long_name?&font36:&font56,0xFFFFFF);
     if(long_name)lv_obj_set_style_text_letter_space(name,-2,0);
     lv_obj_t *rule=box(p,150,226,60,1,gilt,0);lv_obj_set_style_bg_opa(rule,120,0);
     center(p,"计算机协会",80,238,200,&font18,0xE0ECFF);
-    center(p,"长按绑定社员卡",80,270,200,&font_notice,0x8FA9CF);
+    member_hint=center(p,"长按绑定社员卡",60,270,240,&font_notice,0x8FA9CF);
+}
+void badge_ui_member_hint(const char *text){
+    if(!member_hint||!strcmp(lv_label_get_text(member_hint),text))return;
+    lv_label_set_text(member_hint,text);ui_transition_cache_invalidate(home[1]);
 }
 void badge_ui_card_hold(void (*hold)(void)){card_hold=hold;}
 void badge_ui_create(lv_obj_t *parent,badge_state_t *state,void (*save)(void)){

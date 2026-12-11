@@ -25,7 +25,7 @@ class BuildConfiguration(unittest.TestCase):
     def test_default_identity_and_isolated_paths(self):
         cfg = self.config()
         self.assertEqual(cfg['version'], json.loads((ROOT/'firmware/version.json').read_text())['version'])
-        self.assertEqual(cfg['member_name'], 'Egger')
+        self.assertEqual(cfg['member_name'], '')
         self.assertEqual(cfg['build_variant'], '')
         self.assertNotEqual(Path(cfg['stage']), Path('F:/CABadgeBuild/staging/usb-screen-v7-idf61'))
         self.assertNotEqual(Path(cfg['export']), ROOT/'outputs/cabadge-v7.9.23-timetiles-fix')
@@ -63,7 +63,7 @@ class BuildConfiguration(unittest.TestCase):
         for name in ['../escape', 'a/b', 'a b', 'CON', 'default', 'variant-too-long-for-idf']:
             with self.subTest(variant=name):
                 self.config('-BuildVariant', name, ok=False)
-        for name in ['', 'a"b', 'a\\b', '\n', '中', 'x'*33]:
+        for name in [' ', 'a"b', 'a\\b', '\n', '中', 'x'*33]:
             with self.subTest(member=name):
                 self.config('-BuildVariant', 'custom', '-MemberName', name, ok=False)
 
