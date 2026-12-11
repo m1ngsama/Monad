@@ -694,15 +694,12 @@ static lv_obj_t *slider(lv_obj_t *p,int which,int y){
     lv_obj_set_style_pad_all(o,9,LV_PART_KNOB);lv_obj_set_style_radius(o,16,LV_PART_KNOB);lv_obj_set_style_radius(o,8,LV_PART_MAIN);lv_obj_set_style_radius(o,8,LV_PART_INDICATOR);
     lv_obj_add_event_cb(o,brightness_changed,LV_EVENT_VALUE_CHANGED,NULL);lv_obj_add_event_cb(o,brightness_released,LV_EVENT_RELEASED,NULL);lv_obj_add_event_cb(o,brightness_cancelled,LV_EVENT_PRESS_LOST,NULL);return o;
 }
-/* Member medallion: navy field, two hairline rings, rim inscriptions, name at the centre. */
-static void ring(lv_obj_t *p,int r,uint32_t color,lv_opa_t opa){
-    lv_obj_t *o=box(p,180-r,180-r,2*r,2*r,0,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(o,0,0);
-    lv_obj_set_style_border_width(o,1,0);lv_obj_set_style_border_color(o,lv_color_hex(color),0);lv_obj_set_style_border_opa(o,opa,0);
-}
+/* Default member card, drawn like the card.nbtca.space front: teal field, glowing logo disc, curved rim inscription. */
 static void inscribe(lv_obj_t *p,const char *value,int middle,bool top){
     lv_obj_t *o=lv_arclabel_create(p);lv_obj_set_pos(o,0,0);lv_obj_set_size(o,360,360);lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
     lv_arclabel_set_text_static(o,value);lv_arclabel_set_radius(o,157);
-    lv_obj_set_style_text_font(o,&font14,0);lv_obj_set_style_text_color(o,lv_color_hex(0xBFD5F4),0);lv_obj_set_style_text_letter_space(o,2,0);
+    lv_obj_set_style_text_font(o,&font14,0);lv_obj_set_style_text_color(o,lv_color_white(),0);lv_obj_set_style_text_opa(o,210,0);
+    lv_obj_set_style_text_letter_space(o,3,0);
     /* Top text runs clockwise and bottom text counter-clockwise, so both read upright. */
     lv_arclabel_set_dir(o,top?LV_ARCLABEL_DIR_CLOCKWISE:LV_ARCLABEL_DIR_COUNTER_CLOCKWISE);
     lv_arclabel_set_text_vertical_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);lv_arclabel_set_text_horizontal_align(o,LV_ARCLABEL_TEXT_ALIGN_CENTER);
@@ -712,20 +709,22 @@ static lv_obj_t *member_hint;
 /* The medallion is what the member page shows without a card. A personal build names its owner; the shared build
    shows the association, never somebody else's name. */
 static void medallion(lv_obj_t *p){
-    const uint32_t gilt=0xBFD5F4;
-    lv_obj_set_style_bg_color(p,lv_color_hex(0x124689),0);
-    ring(p,172,gilt,110);ring(p,141,gilt,110);
-    inscribe(p,"NBTCA  ·  MEMBER",270,true);inscribe(p,"COMPUTER  ASSOCIATION",90,false);
-    for(int side=0;side<2;side++){lv_obj_t *d=box(p,side?334:20,177,6,6,gilt,LV_RADIUS_CIRCLE);lv_obj_set_style_bg_opa(d,200,0);}
-    lv_obj_t *mark=lv_image_create(p);lv_image_set_src(mark,&badge_logo);lv_image_set_pivot(mark,0,0);lv_image_set_scale(mark,112);
-    lv_obj_set_pos(mark,147,62);lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
+    enum { DISC_Y=150, DISC_R=98 };
+    lv_obj_set_style_bg_color(p,lv_color_hex(0x0B3236),0);lv_obj_set_style_bg_grad_color(p,lv_color_hex(0x020C0D),0);
+    lv_obj_set_style_bg_grad_dir(p,LV_GRAD_DIR_VER,0);lv_obj_set_style_bg_main_stop(p,90,0);
+    inscribe(p,"NBTCA  ·  MEMBER",270,true);
+    /* The shadow is the glow around the disc; the page is rasterised once by the transition cache. */
+    lv_obj_t *ring=box(p,180-DISC_R-5,DISC_Y-DISC_R-5,2*DISC_R+10,2*DISC_R+10,0x00C0C3,LV_RADIUS_CIRCLE);
+    lv_obj_set_style_shadow_color(ring,lv_color_hex(0x00A3A8),0);lv_obj_set_style_shadow_width(ring,56,0);
+    lv_obj_set_style_shadow_opa(ring,110,0);lv_obj_set_style_shadow_offset_y(ring,4,0);
+    lv_obj_t *disc=box(ring,5,5,2*DISC_R,2*DISC_R,0x00595D,LV_RADIUS_CIRCLE);
+    lv_obj_set_style_bg_grad_color(disc,lv_color_hex(0x00B0D7),0);lv_obj_set_style_bg_grad_dir(disc,LV_GRAD_DIR_VER,0);
+    lv_obj_t *mark=lv_image_create(disc);lv_image_set_src(mark,&badge_logo);lv_image_set_pivot(mark,0,0);lv_image_set_scale(mark,270);
+    lv_obj_set_pos(mark,DISC_R-80,DISC_R-80);lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_image_recolor(mark,lv_color_white(),0);lv_obj_set_style_image_recolor_opa(mark,255,0);
     const char *owner=*CABADGE_MEMBER_NAME?CABADGE_MEMBER_NAME:"NBTCA";
-    bool long_name=strlen(owner)>5;
-    lv_obj_t *name=center(p,owner,55,long_name?160:148,250,long_name?&font36:&font56,0xFFFFFF);
-    if(long_name)lv_obj_set_style_text_letter_space(name,-2,0);
-    lv_obj_t *rule=box(p,150,226,60,1,gilt,0);lv_obj_set_style_bg_opa(rule,120,0);
-    center(p,"计算机协会",80,238,200,&font18,0xE0ECFF);
-    member_hint=center(p,"长按绑定社员卡",60,270,240,&font_notice,0x8FA9CF);
+    lv_obj_t *name=center(p,owner,40,256,280,&font36,0xFFFFFF);lv_obj_set_style_text_letter_space(name,strlen(owner)>8?0:2,0);
+    member_hint=center(p,"长按绑定社员卡",60,306,240,&font_notice,0xFFFFFF);lv_obj_set_style_text_opa(member_hint,190,0);
 }
 void badge_ui_member_hint(const char *text){
     if(!member_hint||!strcmp(lv_label_get_text(member_hint),text))return;
