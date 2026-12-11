@@ -103,6 +103,18 @@ static void confirm(bool accept){}
 static void badge_ui_pairing(uint32_t passkey,void (*answer)(bool)){}
 static bool timetiles_set_clock(int64_t local_ms,int zone){return false;}
 static void badge_ui_notice(const char *message){}
+/* The member card characteristic is checked by test_card_transfer.py and on the board. */
+static uint16_t card_value,card_conn=BLE_HS_CONN_HANDLE_NONE;static bool card_subscribed;
+static void card_service_ble_closed(void){}
+/* No ANCS service is found, so notifications reach the heart-rate path. */
+static uint16_t ancs_source,ancs_data;
+static void ancs_reset(void){}
+static void ancs_begin(uint16_t conn){}
+static void ancs_received(uint16_t attr,struct os_mbuf *om){}
+#include "ancs_parse.h"
+static ancs_notice_t ancs_pending;static bool ancs_fresh;
+static bool badge_ui_is_asleep(void){return false;}
+static void badge_ui_notification(const ancs_notice_t *notice){}
 static bool ble_gap_disc_active(void){return scan_active;}
 static bool ble_gap_adv_active(void){return false;}
 static int ble_gap_adv_stop(void){return 0;}
