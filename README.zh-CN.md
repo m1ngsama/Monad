@@ -103,7 +103,7 @@ Monad 与上游共用硬件，固件源码在此单独演进。
 
 ## 与上游的关系
 
-Monad 是 [nbtca/CABadge](https://github.com/nbtca/CABadge) 的分支，定期同步上游 `main`，最近一次在 2026-12-11。修复与通用改进以独立的提交向上游提交 PR；外圈控件、勋章、光圈动画这类带个人风格的设计只留在这里。目前在上游等待合并的 PR 有：
+Monad 是 [nbtca/CABadge](https://github.com/nbtca/CABadge) 的分支，定期同步上游 `main`，最近一次在 2026-12-11。修复与通用改进以独立的提交向上游提交 PR；外圈控件、勋章、光圈动画这类带个人风格的设计只留在这里。以下 PR 已在 2026-12-11 合并进上游：
 
 | PR | 内容 |
 | --- | --- |
@@ -113,7 +113,7 @@ Monad 是 [nbtca/CABadge](https://github.com/nbtca/CABadge) 的分支，定期�
 | [#20](https://github.com/nbtca/CABadge/pull/20) | 可复现的字体生成、锁定组件版本、更小的 TLS 根证书包 |
 | [#21](https://github.com/nbtca/CABadge/pull/21) | 左缘右滑返回、双击回主页、边缘阻尼回弹 |
 | [#22](https://github.com/nbtca/CABadge/pull/22) | iPhone 配对、对时与通知 |
-| [#23](https://github.com/nbtca/CABadge/pull/23) | card.nbtca.space 社员卡（依赖 #22） |
+| [#23](https://github.com/nbtca/CABadge/pull/23) | card.nbtca.space 社员卡 |
 下一版 PCB 的硬件建议整理在 [issue #10](https://github.com/m1ngsama/Monad/issues/10)。
 
 ## 目录
