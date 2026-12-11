@@ -43,7 +43,7 @@ The name comes from Leibniz's *monad*, a simple, self-contained unit that mirror
 **Designed for the circle.** The rim carries state and controls, and the centre is left for content.
 
 - The battery level fills the left rim from the bottom up. Brightness is a dial on the right rim: drag the knob along the edge.
-- Until a member card is bound, the member page shows a medallion reading NBTCA, with an inscription around the rim that reads upright at top and bottom.
+- Until a member card is bound, the member page shows a default card in the same style as card.nbtca.space: the association logo in a glowing teal disc, NBTCA · MEMBER along the top rim, and NBTCA or the build's member name below.
 - The wallpaper gallery is a round viewfinder. The neighbouring wallpapers show at the sides and the position is marked on the bottom rim.
 - Notifications sit in a band along the bottom rim. Sleep and wake close and open like a camera iris.
 

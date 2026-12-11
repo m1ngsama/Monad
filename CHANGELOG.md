@@ -30,6 +30,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 
 ### Changed
 
+- The default member page, shown until a card is bound, uses the card.nbtca.space style: a teal field, the logo in a glowing disc, and one rim inscription.
 - The shared build no longer names a member. Its medallion reads NBTCA, the stored card is decoded shortly after boot so the first swipe shows it, and the line under the medallion follows the card state.
 - A member card download retries a read that times out up to six times before failing.
 - Transitions are sent in 24-row bands from a worker pinned to core 0, raising drawer and card transitions from about 46 to 51 fps at the same 40 MHz panel clock.
