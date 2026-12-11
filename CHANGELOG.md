@@ -40,10 +40,13 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - The TLS root bundle uses the ESP-IDF common set, 38 major authorities including ISRG for BlueMap, instead of all 145; the bundle shrinks from about 68 KB to 17 KB.
 - The 36 and 56 px display fonts carry only printable ASCII, since they only draw member names and the product name. The firmware image shrinks by 0.4 to 1.2 MB depending on the member name length.
 - The application partition is 5 MB instead of 7 MB to make room for the card partition. Badges flashed earlier need `partitions.bin` written once.
+- Synced with upstream CABadge `main` on 2026-12-11, which brings the WPA2 wallpaper hotspot with a random password, faster touch tracking and the V2.1 manufacturing documents. Text files are stored with LF as upstream does.
 - Repository layout: `firmware-v7/` is now `firmware/`, and `docs/` is split into `guide/`, `design/`, `records/` and `releases/` with English file names.
 
 ### Fixed
 
+- The badge's HTTP server answered requests addressed to any host name, so a web page could reach it through DNS rebinding. It now rejects requests whose `Host` is not the badge.
+- A firmware build silently skipped the EAF allocator patch when it no longer applied; the build now fails instead.
 - Back buttons could be covered by page content, leaving the wallpaper page with no way back.
 - The brightness dial captured every touch in the control center, so the drawer could not close.
 - The device page health line was clipped by the settings viewport.

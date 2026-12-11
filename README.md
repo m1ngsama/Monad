@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/monad/medallion.webp" width="200" alt="The Monad member card: a navy medallion with a rim inscription around the member's name" />
+<img src="docs/images/monad/member-card.webp" width="240" alt="A member card from card.nbtca.space on the badge: NBTCA · SINCE 2018 curved along the top rim, the association logo in a teal ring, and the member's name and department below" />
 
 # Monad
 
@@ -43,7 +43,7 @@ The name comes from Leibniz's *monad*, a simple, self-contained unit that mirror
 **Designed for the circle.** The rim carries state and controls, and the centre is left for content.
 
 - The battery level fills the left rim from the bottom up. Brightness is a dial on the right rim: drag the knob along the edge.
-- The member card is a medallion, with an inscription around the rim that reads upright at top and bottom.
+- Until a member card is bound, the member page shows a medallion reading NBTCA, with an inscription around the rim that reads upright at top and bottom.
 - The wallpaper gallery is a round viewfinder. The neighbouring wallpapers show at the sides and the position is marked on the bottom rim.
 - Notifications sit in a band along the bottom rim. Sleep and wake close and open like a camera iris.
 
@@ -63,6 +63,8 @@ The name comes from Leibniz's *monad*, a simple, self-contained unit that mirror
 - iPhone notifications arrive through ANCS as a disc that rises from the bottom rim with the app's colour, title and message.
 - The member page shows your card from [card.nbtca.space](https://card.nbtca.space). Long-press to bind it by scanning a QR code, and it syncs over Wi-Fi every 30 minutes. Without Wi-Fi, Chrome on Android can send the card over Bluetooth. The card layers shift as you tilt the badge, and a tap flips it over.
 
+**Safer on shared networks.** The wallpaper hotspot uses WPA2 with a fresh random password each time it opens. The badge's HTTP server rejects requests whose `Host` is not the badge itself, so a web page cannot reach it through DNS rebinding.
+
 **Observable when sealed.** The device page shows battery voltage, uptime and abnormal resets. A fixed-size log in NVS keeps voltage, temperature and resets, and stores crashes separately so routine samples never push them out. [`tools/badge_monitor.py`](tools/badge_monitor.py) watches the badge live and reads that log.
 
 **Honest about charging.** This board cannot charge while it is on (see [#10](https://github.com/m1ngsama/Monad/issues/10)), so the control center shows *USB power* instead of a false *charging*. It charges while powered off.
@@ -80,7 +82,7 @@ Each change is backed by board measurements, including the attempts that failed,
 | Board | [V2.1 GEK100](hardware/pcb/current/README.md), 50 mm round, 4 layers |
 | Enclosure | [V11 cup and button](hardware/enclosure/releases/V11_V2_1_20261020/README.md) |
 
-Monad runs only on this board. Other round ESP32-S3 boards, including Waveshare development boards, use different screens, resolutions and pins. The firmware may start on them, but the picture is offset or cropped and some features do not work. Porting to another board is not supported yet.
+Monad runs only on this board. Other round ESP32-S3 boards, such as the Waveshare ESP32-S3-Touch-AMOLED-1.75 (466 × 466 CO5300 AMOLED), use different screens, resolutions and pins. The firmware may start on them, but the picture is offset or cropped and some features do not work. Support for the Waveshare board is tracked in [#26](https://github.com/m1ngsama/Monad/issues/26).
 
 Building a badge from scratch is covered in the [reproduction guide](docs/guide/reproduce.md) (Chinese).
 
@@ -133,7 +135,18 @@ Build flags and host tests are described in the [build guide](docs/guide/build.m
 
 ## Relationship to upstream
 
-Monad tracks [nbtca/CABadge](https://github.com/nbtca/CABadge) `main`. Fixes and general improvements go back upstream as separate, board-verified pull requests, and personal design choices stay here. Hardware suggestions for the next board revision are collected in [#10](https://github.com/m1ngsama/Monad/issues/10).
+Monad tracks [nbtca/CABadge](https://github.com/nbtca/CABadge) `main` and was last synced on 2026-12-11. Fixes and general improvements go back upstream as separate pull requests, and personal design choices such as the rim controls, medallion and iris stay here. Open upstream pull requests:
+
+| Pull request | Change |
+| --- | --- |
+| [#4](https://github.com/nbtca/CABadge/pull/4) | Reject HTTP requests not addressed to the badge |
+| [#18](https://github.com/nbtca/CABadge/pull/18) | Charge state, battery and reset log |
+| [#19](https://github.com/nbtca/CABadge/pull/19) | Faster transitions, lower idle load |
+| [#20](https://github.com/nbtca/CABadge/pull/20) | Reproducible fonts, locked components, smaller TLS bundle |
+| [#21](https://github.com/nbtca/CABadge/pull/21) | Edge swipe back, double tap home, rubber-band edges |
+| [#22](https://github.com/nbtca/CABadge/pull/22) | iPhone pairing, clock and notifications |
+| [#23](https://github.com/nbtca/CABadge/pull/23) | Member card from card.nbtca.space (stacked on #22) |
+ Hardware suggestions for the next board revision are collected in [#10](https://github.com/m1ngsama/Monad/issues/10).
 
 ## Documentation
 
