@@ -34,6 +34,12 @@ Monad 是 [CABadge 计协电子吧唧](https://github.com/nbtca/CABadge)的个�
 - 息屏时降低传感器与服务轮询频率，LVGL 线程在核心 1 的占用从约 39% 降到约 18%。
 - 息屏满两分钟后暂停 Wi-Fi 射频与蓝牙广播，亮屏后恢复；保存的开关与网络不变。
 
+**连接手机。**
+
+- 在“设置 > 蓝牙”里配对 iPhone。吧唧显示六位配对码供确认，最多记住三部手机，并从手机同步时间和时区。
+- iPhone 通知经 ANCS 推送，从底部外圈升起一个圆盘，显示应用颜色、标题和正文。
+- 社员页显示 [card.nbtca.space](https://card.nbtca.space) 上的社员卡。长按后用手机扫码即可绑定，之后每 30 分钟经 Wi-Fi 同步一次；没有 Wi-Fi 时，安卓手机上的 Chrome 可以经蓝牙把卡片发给吧唧。倾斜吧唧时卡片图层随之错动，轻点翻到背面。
+
 **封壳后仍能看清板子。**
 
 - 设备信息页显示电压、运行时长和异常重启次数。
@@ -43,9 +49,19 @@ Monad 是 [CABadge 计协电子吧唧](https://github.com/nbtca/CABadge)的个�
 
 每一项改动的实板测量、失败的尝试与边界都记录在[首板测试记录](docs/records/board-test-record.md)。
 
+## 适用硬件
+
+Monad 只适配 CABadge V2.1 成品板。微雪等其他圆屏 ESP32-S3 开发板的屏幕型号、分辨率和引脚都不同，烧录后即使能亮，画面也会偏移或被裁切，部分功能不能用。目前不支持移植到其他板子。
+
 ## 使用
 
-这是源码仓库，没有发布固件包。先按[构建说明](docs/guide/build.md)安装工具链，再编译个人变体：
+这是源码仓库，没有发布固件包。先按[构建说明](docs/guide/build.md)安装工具链，再编译固件。通用构建不带姓名，绑定社员卡之前社员页显示协会徽章：
+
+```sh
+pwsh -NoProfile -File firmware/usb_screen/build.ps1
+```
+
+想在徽章上显示自己的名字，就编译个人变体：
 
 ```sh
 pwsh -NoProfile -File firmware/usb_screen/build.ps1 -BuildVariant <名字> -MemberName <名片上的名字>

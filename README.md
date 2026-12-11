@@ -57,6 +57,12 @@ The name comes from Leibniz's *monad*, a simple, self-contained unit that mirror
 | LVGL load on core 1, screen off | ~39% | ~18% |
 | Radios after 2 min asleep | on | paused, restored on wake |
 
+**Connected to your phone.**
+
+- Pair an iPhone from Settings > Bluetooth. The badge confirms a six-digit code, remembers up to three phones, and takes its clock and time zone from the phone.
+- iPhone notifications arrive through ANCS as a disc that rises from the bottom rim with the app's colour, title and message.
+- The member page shows your card from [card.nbtca.space](https://card.nbtca.space). Long-press to bind it by scanning a QR code, and it syncs over Wi-Fi every 30 minutes. Without Wi-Fi, Chrome on Android can send the card over Bluetooth. The card layers shift as you tilt the badge, and a tap flips it over.
+
 **Observable when sealed.** The device page shows battery voltage, uptime and abnormal resets. A fixed-size log in NVS keeps voltage, temperature and resets, and stores crashes separately so routine samples never push them out. [`tools/badge_monitor.py`](tools/badge_monitor.py) watches the badge live and reads that log.
 
 **Honest about charging.** This board cannot charge while it is on (see [#10](https://github.com/m1ngsama/Monad/issues/10)), so the control center shows *USB power* instead of a false *charging*. It charges while powered off.
@@ -74,6 +80,8 @@ Each change is backed by board measurements, including the attempts that failed,
 | Board | [V2.1 GEK100](hardware/pcb/current/README.md), 50 mm round, 4 layers |
 | Enclosure | [V11 cup and button](hardware/enclosure/releases/V11_V2_1_20261020/README.md) |
 
+Monad runs only on this board. Other round ESP32-S3 boards, including Waveshare development boards, use different screens, resolutions and pins. The firmware may start on them, but the picture is offset or cropped and some features do not work. Porting to another board is not supported yet.
+
 Building a badge from scratch is covered in the [reproduction guide](docs/guide/reproduce.md) (Chinese).
 
 ## Getting started
@@ -86,9 +94,10 @@ Monad ships as source; there are no release binaries yet.
    pwsh -NoProfile -File tools/bootstrap.ps1
    ```
 
-2. Build a variant with your name on the member card.
+2. Build the firmware. The shared build shows the association medallion until a member card is bound. For a personal build with your name on the medallion, add a variant and a name:
 
    ```sh
+   pwsh -NoProfile -File firmware/usb_screen/build.ps1
    pwsh -NoProfile -File firmware/usb_screen/build.ps1 -BuildVariant <id> -MemberName <name>
    ```
 

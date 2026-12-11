@@ -6,6 +6,7 @@
 - 手机管理使用无访问码的开放热点，适合在可信近距离环境开启。
 - BlueMap 依赖远端地图服务器。
 - 当前版本支持通过 USB 或局域网 HTTP 传图。OTA 和 BLE 传图尚未提供。
+- 固件只适配 CABadge V2.1 板。其他圆屏开发板（例如微雪的 ESP32-S3 圆屏板）屏幕分辨率和引脚不同，烧录后画面会偏移或裁切。
 - 第三方游戏素材的授权范围见[第三方来源](third-party.md)。
 
 实测方法、结果及历史失败见[首板测试记录](records/board-test-record.md)。待测清单见[实板复测跟踪](https://github.com/nbtca/CABadge/issues/10)。

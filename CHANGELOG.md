@@ -20,6 +20,7 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 - Pair with an iPhone from Settings > Bluetooth: the badge shows the six-digit code to confirm, remembers up to three phones, and sets its clock and time zone from the phone.
 - iPhone notifications through ANCS: a black disc rises from the bottom rim with the app's colour, name, title and up to four lines of message, and slides away after 8 s or on a tap. Text uses an 18 px font with the 3755 common GB2312 characters; rarer characters are not shown.
 - Member card from card.nbtca.space: long-press the card page to pair through the phone (OAuth device flow with a QR code), and the card syncs over Wi-Fi every 30 minutes. Front layers shift with tilt and a tap flips to the back. Cards live in a new 2 MB `card` partition. Without Wi-Fi, Chrome on Android can bind the badge and send the card over Bluetooth; iPhones still need Wi-Fi.
+- USB commands 16 and 17 record and read raw accelerometer samples for posture research.
 - Battery voltage, uptime and abnormal resets on the device page.
 - Bounded battery, temperature and reset log in NVS, with crashes kept separately.
 - `tools/badge_monitor.py` to watch the badge over USB and read the on-board log.
@@ -29,6 +30,8 @@ Notable changes to Monad are listed here. The format follows [Keep a Changelog](
 
 ### Changed
 
+- The shared build no longer names a member. Its medallion reads NBTCA, the stored card is decoded shortly after boot so the first swipe shows it, and the line under the medallion follows the card state.
+- A member card download retries a read that times out up to six times before failing.
 - Transitions are sent in 24-row bands from a worker pinned to core 0, raising drawer and card transitions from about 46 to 51 fps at the same 40 MHz panel clock.
 - While the screen is off, the accelerometer is read every 40 ms and wallpaper and app services every 100 ms, halving LVGL load on core 1.
 - After two minutes asleep, Wi-Fi and BLE advertising pause and resume on wake.
